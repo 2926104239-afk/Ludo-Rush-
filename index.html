@@ -3,103 +3,144 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0f1720">
-<title>লুডো</title>
+<meta name="theme-color" content="#0c1b22">
+<title>Ludo Rush</title>
 <style>
-:root{--ink:#0f1720;--panel:#1a2533;--line:#2b3a4e;--txt:#eef2f7;--mut:#93a1b4;--accent:#eef2f7;--bn:0px}
+:root{--bg:#0c1b22;--pn:#14303a;--ln:#27535f;--tx:#f6f2e7;--mu:#8fb3bb;--r:#e5383b;--g:#1fa05a;--y:#f7b801;--b:#2d6fe3;--bn:0px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);
-  font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);overflow:hidden;
+  font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif;
+  background-image:radial-gradient(#ffffff12 1px,transparent 1.5px);background-size:20px 20px}
 button{font:inherit;color:inherit;cursor:pointer}
 .hidden{display:none!important}
-.screen{height:100dvh;display:flex;flex-direction:column;align-items:center;
-  padding:calc(max(12px,env(safe-area-inset-top)) + var(--bn)) 14px max(12px,env(safe-area-inset-bottom))}
+.screen{height:100dvh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:14px;
+  padding:calc(max(14px,env(safe-area-inset-top)) + var(--bn)) 14px max(14px,env(safe-area-inset-bottom))}
+.hint{color:var(--mu);font-size:13px;text-align:center;margin:0;max-width:420px;line-height:1.5}
 
-/* ---------- setup ---------- */
-#setup{justify-content:center;gap:18px}
-#setup h1{margin:0;font-size:44px;letter-spacing:.02em;font-weight:800}
-#setup .sub{margin:0;color:var(--mut);font-size:15px;text-align:center}
+/* home */
+.hero{text-align:center;margin-top:6px}
+.pawns{display:flex;gap:8px;justify-content:center;height:50px}
+.pawns span{width:38px;animation:drop .7s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes drop{0%{transform:translateY(-50px);opacity:0}100%{transform:none;opacity:1}}
+.logo{margin:6px 0 0;font-size:52px;font-weight:900;line-height:1.15;
+  text-shadow:2px 2px 0 var(--r),4px 4px 0 var(--y),6px 6px 0 var(--g),8px 8px 0 var(--b)}
+.tag{margin:12px 0 0;color:var(--mu);font-size:15px}
+.cards{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
+.card2{background:var(--pn);border:1px solid var(--ln);border-top:6px solid var(--c);border-radius:16px;padding:14px;
+  display:grid;grid-template-columns:1fr auto;grid-template-areas:"t go" "p go" "ch go";gap:4px 12px;align-items:center}
+.card2 h2{grid-area:t;margin:0;font-size:19px}
+.card2 p{grid-area:p;margin:0;font-size:13px;color:var(--mu)}
+.chips{grid-area:ch;display:flex;gap:6px;margin-top:6px}
+.chips button{border:1px solid var(--ln);background:#0f242c;border-radius:9px;padding:6px 10px;font-size:14px;color:var(--mu)}
+.chips .on{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
+.go{grid-area:go;background:var(--y);color:#201600;border:0;border-radius:12px;padding:14px 18px;font-weight:800;font-size:17px;box-shadow:0 4px 0 #a97f00}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #a97f00}
+.go:disabled{opacity:.35}
+.wide{width:100%;max-width:420px}
+.link{background:none;border:0;color:var(--mu);font-size:15px;padding:4px}
+.opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.opts button{border:1px solid var(--ln);background:var(--pn);border-radius:10px;padding:8px 12px;font-size:13px}
+
+/* custom seats */
 .seats{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
-.seat{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);
-  border:1px solid var(--line);border-left:8px solid var(--c);border-radius:14px;padding:10px 10px 10px 14px}
+.seat{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--pn);border:1px solid var(--ln);
+  border-left:8px solid var(--c);border-radius:14px;padding:10px 10px 10px 14px}
 .seat b{font-size:17px;min-width:48px}
-.seg{display:flex;background:#0f1720;border-radius:10px;padding:3px;gap:2px}
-.seg button{border:0;background:transparent;padding:8px 11px;border-radius:8px;font-size:14px;color:var(--mut)}
+.seg{display:flex;background:#0c1b22;border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:8px 11px;border-radius:8px;font-size:14px;color:var(--mu)}
 .seg button.on{background:var(--c);color:#111;font-weight:700}
-#start{width:100%;max-width:420px;border:0;border-radius:14px;padding:15px;font-size:19px;font-weight:800;
-  background:#eef2f7;color:#0f1720}
-#start:disabled{opacity:.35}
-.hint{color:var(--mut);font-size:13px;text-align:center;max-width:420px;line-height:1.55;margin:0}
+h3.ttl{margin:8px 0 0;font-size:24px}
 
-/* ---------- game ---------- */
-#game{gap:8px}
-.top{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-#turn{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700}
-#turn i{width:18px;height:18px;border-radius:50%;background:var(--c,#fff);box-shadow:0 0 0 3px #ffffff22}
-#menuBtn{border:1px solid var(--line);background:var(--panel);border-radius:10px;width:42px;height:38px;font-size:18px}
-#board{width:min(calc(100vw - 20px),calc(100dvh - 235px - var(--bn)));max-width:560px;aspect-ratio:1;display:block;
-  border-radius:14px;box-shadow:0 10px 30px #0008}
-#msg{min-height:24px;font-size:15px;color:var(--mut);text-align:center}
-#dice{--c:#eef2f7;width:84px;height:84px;border-radius:20px;border:4px solid var(--c);background:#f7f8fb;
-  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:11px;gap:2px;
-  box-shadow:0 6px 0 #0006}
-#dice i{border-radius:50%;background:transparent;margin:3px}
+/* game */
+#game{gap:0;justify-content:center;--bw:min(calc(100vw - 16px),calc(100dvh - 290px - var(--bn)),520px)}
+.stage{width:var(--bw);display:flex;flex-direction:column;gap:7px;align-items:stretch}
+.bar{display:flex;align-items:center;justify-content:space-between}
+.ib{width:40px;height:38px;border-radius:11px;border:1px solid var(--ln);background:var(--pn);font-size:17px}
+.mini{font-weight:900;font-size:21px;text-shadow:1px 1px 0 var(--r),2px 2px 0 var(--y),3px 3px 0 var(--g),4px 4px 0 var(--b)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.panel{display:grid;grid-template-columns:34px 1fr 54px;gap:6px;align-items:center;padding:6px;border-radius:14px;
+  background:var(--pn);border:2px solid transparent;transition:border-color .2s,box-shadow .2s}
+.panel.on{border-color:var(--c);box-shadow:0 0 14px var(--c)}
+.av{width:34px;height:34px;border-radius:50%;background:#0f242c;border:2px solid var(--c);padding:3px}
+.pi{min-width:0;line-height:1.25}
+.pi b{font-size:15px;display:block}
+.pt{font-size:11px;color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dots{display:flex;gap:3px;margin-top:3px}
+.dots i{width:7px;height:7px;border-radius:50%;border:1px solid var(--c)}
+.dots i.f{background:var(--c)}
+.dslot{width:54px;height:54px}
+#board{width:100%;aspect-ratio:1;display:block;border-radius:16px;box-shadow:0 12px 30px #000a}
+.hop{animation:hp .17s ease-out}
+@keyframes hp{40%{transform:translateY(-.32px)}}
+.ring{animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.2}}
+#msg{min-height:30px;text-align:center;font-size:15px;background:#ffffff0f;border-radius:20px;padding:5px 14px;align-self:center}
+#dice{--c:#fff;width:54px;height:54px;border-radius:14px;border:3px solid var(--c);background:linear-gradient(145deg,#fff,#dfe6ea);
+  display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;gap:1px;box-shadow:0 4px 0 #0007}
+#dice i{border-radius:50%;margin:1px}
 #dice i.on{background:#18222f}
 #dice:disabled{opacity:1}
 #dice.ready{animation:ready 1s ease-in-out infinite}
 #dice.rolling{animation:shake .14s linear infinite}
-@keyframes ready{50%{transform:translateY(-5px)}}
-@keyframes shake{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
-.ring{animation:pulse .9s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.2}}
-@media (prefers-reduced-motion:reduce){#dice.ready,.ring{animation:none}}
+@keyframes ready{50%{transform:scale(1.12)}}
+@keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){#dice.ready,.ring,.pawns span{animation:none}}
 
-.opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.opts button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 14px;font-size:14px}
-
-/* ---------- update banner ---------- */
+/* banner + overlay */
 #upd{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;gap:8px;
-  padding:calc(env(safe-area-inset-top) + 8px) 10px 8px 14px;background:#2a9d5c;color:#fff;font-size:15px;font-weight:700}
+  padding:calc(env(safe-area-inset-top) + 8px) 10px 8px 14px;background:#1fa05a;color:#fff;font-size:15px;font-weight:700}
 #upd button{border:0;background:transparent;color:#fff}
 #updGo{flex:1;text-align:left;font-weight:700;padding:6px 0}
 #updX{font-size:20px;padding:4px 8px}
-
-/* ---------- overlay ---------- */
-#overlay{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:100%;max-width:360px;
-  display:flex;flex-direction:column;gap:14px}
+#overlay{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:30}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:18px;padding:22px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px}
 .card h2{margin:0;font-size:22px}
+.rules{line-height:1.9;font-size:15px;color:var(--mu)}
 .rank{display:flex;flex-direction:column;gap:8px}
 .rank div{display:flex;align-items:center;gap:10px;font-size:17px}
 .rank i{width:16px;height:16px;border-radius:50%;background:var(--c)}
 .card .btns{display:flex;flex-direction:column;gap:8px}
-.card button{border:1px solid var(--line);background:#0f1720;border-radius:12px;padding:13px;font-size:16px}
-.card button.pri{background:#eef2f7;color:#0f1720;font-weight:800;border:0}
+.card button{border:1px solid var(--ln);background:#0f242c;border-radius:12px;padding:13px;font-size:16px}
+.card button.pri{background:var(--y);color:#201600;font-weight:800;border:0}
 </style>
 </head>
 <body>
 
 <div id="upd" class="hidden"><button id="updGo">🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন</button><button id="updX" aria-label="বন্ধ">✕</button></div>
 
-<div id="setup" class="screen">
-  <h1>লুডো</h1>
-  <p class="sub">প্রতিটি রঙে কে খেলবে বেছে নিন</p>
-  <div class="seats" id="seats"></div>
-  <button id="start">খেলা শুরু</button>
-  <p class="hint" id="hint"></p>
-  <div class="opts"><button id="optSnd"></button><button id="optVib"></button><button id="optUpd">🔄 আপডেট চেক</button></div>
+<div id="home" class="screen">
+  <div class="hero">
+    <div class="pawns" id="pawns"></div>
+    <h1 class="logo">Ludo Rush</h1>
+    <p class="tag">বন্ধুদের সাথে আড্ডা জমান</p>
+  </div>
+  <div class="cards">
+    <section class="card2" style="--c:#e5383b"><h2>কম্পিউটারের সাথে</h2><p>আপনি একা, বিপক্ষে কম্পিউটার</p><div class="chips" id="soloChips"></div><button class="go" id="goSolo">খেলুন</button></section>
+    <section class="card2" style="--c:#2d6fe3"><h2>বন্ধুদের সাথে</h2><p>একই ফোনে পালা করে</p><div class="chips" id="frChips"></div><button class="go" id="goFr">খেলুন</button></section>
+    <button class="link" id="goCustom">⚙ নিজের মতো সাজান</button>
+  </div>
+  <div class="opts"><button id="optSnd"></button><button id="optVib"></button><button id="optRules">📖 নিয়ম</button><button id="optUpd">🔄 আপডেট চেক</button></div>
   <p class="hint" id="ver"></p>
-  <p class="hint">৬ পড়লে গুটি বের হয় এবং আবার চাল পাওয়া যায়। প্রতিপক্ষের গুটি কাটলে বা গুটি ঘরে তুললে আবার চাল। তারা চিহ্নিত ঘরে গুটি কাটা যায় না।</p>
+</div>
+
+<div id="custom" class="screen hidden">
+  <h3 class="ttl">নিজের মতো সাজান</h3>
+  <p class="hint">প্রতিটি রঙে কে খেলবে বেছে নিন</p>
+  <div class="seats" id="seats"></div>
+  <button id="start" class="go wide">খেলা শুরু</button>
+  <p class="hint" id="hint"></p>
+  <button class="link" id="customBack">← ফিরে যান</button>
 </div>
 
 <div id="game" class="screen hidden">
-  <div class="top">
-    <div id="turn"><i></i><span></span></div>
-    <button id="menuBtn" aria-label="মেনু">☰</button>
+  <div class="stage">
+    <div class="bar"><button class="ib" id="menuBtn" aria-label="মেনু">☰</button><div class="mini">Ludo Rush</div><button class="ib" id="sndBtn" aria-label="সাউন্ড">🔊</button></div>
+    <div class="row" id="rowT"></div>
+    <svg id="board" viewBox="-0.7 -0.7 16.4 16.4" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="row" id="rowB"></div>
+    <div id="msg"></div>
+    <button id="dice" aria-label="ডাইস ছুড়ুন"></button>
   </div>
-  <svg id="board" viewBox="0 0 15 15" xmlns="http://www.w3.org/2000/svg"></svg>
-  <div id="msg"></div>
-  <button id="dice" aria-label="ডাইস ছুড়ুন"></button>
 </div>
 
 <div id="overlay" class="hidden"></div>
@@ -186,6 +227,7 @@ const SFX={
 function drawOpts(){
   $('optSnd').textContent=SET.sound?'🔊 সাউন্ড চালু':'🔇 সাউন্ড বন্ধ';
   $('optVib').textContent=SET.vib?'📳 ভাইব্রেশন চালু':'📴 ভাইব্রেশন বন্ধ';
+  $('sndBtn').textContent=SET.sound?'🔊':'🔇';
 }
 function toggleSnd(){SET.sound=!SET.sound;saveSet();drawOpts();if(SET.sound)SFX.out();}
 function toggleVib(){SET.vib=!SET.vib;saveSet();drawOpts();vib(40);}
@@ -212,24 +254,46 @@ function drawSetup(){
 }
 
 /* ====== board ====== */
+const PAWN='M10 40C12 30 15 26 17 22L23 22C25 26 28 30 30 40Z';
+function pawnEls(parent,color,tx,ty,sc){
+  const g=el('g',{transform:'translate('+tx+','+ty+') scale('+sc+')',stroke:'#0d1a20','stroke-width':1.6,'stroke-linejoin':'round'},parent);
+  el('ellipse',{cx:20,cy:42,rx:15,ry:5,fill:color},g);
+  el('path',{d:PAWN,fill:color},g);
+  el('ellipse',{cx:20,cy:22,rx:7.5,ry:2.6,fill:color},g);
+  el('circle',{cx:20,cy:13,r:9,fill:color},g);
+  el('ellipse',{cx:16.5,cy:10,rx:3.2,ry:2.2,fill:'#fff',opacity:.5,stroke:'none'},g);
+}
+function pawnSVG(ci){
+  return '<svg viewBox="0 0 40 48" width="100%" height="100%"><g stroke="#0d1a20" stroke-width="1.6" stroke-linejoin="round" fill="'+HEX[ci]+'"><ellipse cx="20" cy="42" rx="15" ry="5"/><path d="'+PAWN+'"/><ellipse cx="20" cy="22" rx="7.5" ry="2.6"/><circle cx="20" cy="13" r="9"/></g><ellipse cx="16.5" cy="10" rx="3.2" ry="2.2" fill="#fff" opacity=".5"/></svg>';
+}
 function buildBoard(){
   const svg=$('board');svg.innerHTML='';
-  el('rect',{x:0,y:0,width:15,height:15,fill:'#1b2735'},svg);
+  el('rect',{x:-.7,y:-.7,width:16.4,height:16.4,rx:1,fill:'#0f2831'},svg);
+  el('rect',{x:-.3,y:-.3,width:15.6,height:15.6,rx:.5,fill:'none',stroke:'#f7b801','stroke-width':.07},svg);
+  for(let t=.3,k=0;t<15;t+=.6,k++){
+    [[t,-.5],[t,15.5],[-.5,t],[15.5,t]].forEach(p=>el('circle',{cx:p[0],cy:p[1],r:.11,fill:HEX[k%4]},svg));
+  }
+  el('rect',{x:0,y:0,width:15,height:15,fill:'#fffaf0'},svg);
   for(let ci=0;ci<4;ci++){
-    const [r0,c0]=BASEQ[ci];
+    const [r0,c0]=BASEQ[ci],cx=c0+3,cy=r0+3;
     el('rect',{id:'q'+ci,x:c0,y:r0,width:6,height:6,fill:HEX[ci]},svg);
-    el('rect',{x:c0+1,y:r0+1,width:4,height:4,rx:.6,fill:'#f7f8fb'},svg);
+    el('rect',{x:c0+1,y:r0+1,width:4,height:4,rx:.6,fill:'#fffaf0'},svg);
+    for(let k=0;k<8;k++){
+      el('ellipse',{cx:cx,cy:cy-.95,rx:.3,ry:.72,fill:HEX[ci],opacity:.14,transform:'rotate('+k*45+' '+cx+' '+cy+')'},svg);
+    }
     for(let i=0;i<4;i++){
-      el('circle',{cx:c0+2+(i%2)*2,cy:r0+2+(i>>1)*2,r:.55,fill:HEX[ci],opacity:.2},svg);
+      const x=c0+2+(i%2)*2,y=r0+2+(i>>1)*2;
+      el('circle',{cx:x,cy:y,r:.56,fill:HEX[ci],opacity:.22},svg);
+      el('circle',{cx:x,cy:y,r:.56,fill:'none',stroke:HEX[ci],'stroke-width':.06},svg);
     }
   }
-  const cell=(r,c,fill)=>el('rect',{x:c,y:r,width:1,height:1,fill,stroke:'#c9d1dc','stroke-width':.05},svg);
+  const cell=(r,c,fill)=>el('rect',{x:c,y:r,width:1,height:1,fill,stroke:'#cdbf9f','stroke-width':.05},svg);
   PATH.forEach(([r,c],idx)=>{
     const si=START.indexOf(idx);
-    cell(r,c,si>=0?HEX[si]:'#f7f8fb');
+    cell(r,c,si>=0?HEX[si]:'#fff');
     if(SAFE.has(idx)){
       const t=el('text',{x:c+.5,y:r+.52,'text-anchor':'middle','dominant-baseline':'central','font-size':.72,
-        fill:si>=0?'#ffffffee':'#9aa6b5'},svg);
+        fill:si>=0?'#ffffffee':'#b9a982'},svg);
       t.textContent='★';
     }
   });
@@ -238,6 +302,7 @@ function buildBoard(){
   el('polygon',{points:'6,6 9,6 7.5,7.5',fill:HEX[1]},svg);
   el('polygon',{points:'9,6 9,9 7.5,7.5',fill:HEX[2]},svg);
   el('polygon',{points:'6,9 9,9 7.5,7.5',fill:HEX[3]},svg);
+  el('circle',{cx:7.5,cy:7.5,r:.42,fill:'#fffaf0',stroke:'#0f2831','stroke-width':.07},svg);
   el('g',{id:'tokens'},svg);
 }
 
@@ -256,36 +321,28 @@ function render(){
   const items=[];
   for(let ci=0;ci<4;ci++){
     if(G.players[ci].type==='off')continue;
-    G.players[ci].t.forEach((p,i)=>{
-      const [x,y]=tokenXY(ci,p,i);
-      items.push({ci,i,p,x,y});
-    });
+    G.players[ci].t.forEach((p,i)=>{const xy=tokenXY(ci,p,i);items.push({ci,i,p,x:xy[0],y:xy[1]});});
   }
   const groups={};
-  items.forEach(it=>{
-    if(it.p>=0&&it.p<56){const k=it.x+','+it.y;(groups[k]=groups[k]||[]).push(it);}
-  });
+  items.forEach(it=>{if(it.p>=0&&it.p<56){const k=it.x+','+it.y;(groups[k]=groups[k]||[]).push(it);}});
   Object.values(groups).forEach(arr=>{
     if(arr.length>1)arr.forEach((it,k)=>{
       const a=2*Math.PI*k/arr.length-Math.PI/2;
-      it.x+=Math.cos(a)*.22;it.y+=Math.sin(a)*.22;it.small=true;
+      it.x+=Math.cos(a)*.24;it.y+=Math.sin(a)*.24;it.small=true;
     });
   });
   items.sort((a,b)=>a.y-b.y);
   items.forEach(it=>{
-    const r=it.p===56?.2:(it.small?.27:(it.p<0?.42:.38));
+    const sc=it.p===56?.013:it.small?.017:it.p<0?.026:.021;
     const P=G.players[it.ci];
     const canMove=G.phase==='move'&&it.ci===G.cur&&G.movable.some(m=>P.t[m]===it.p);
-    const grp=el('g',{},g);
-    if(canMove)el('circle',{cx:it.x,cy:it.y,r:r*1.4,fill:'none',stroke:'#fff','stroke-width':.12,class:'ring'},grp);
-    el('circle',{cx:it.x,cy:it.y+.05,r:r,fill:'#0006'},grp);
-    el('circle',{cx:it.x,cy:it.y,r:r,fill:HEX[it.ci],stroke:'#101820','stroke-width':.07},grp);
-    el('circle',{cx:it.x-r*.28,cy:it.y-r*.3,r:r*.3,fill:'#fff',opacity:.4},grp);
+    const grp=el('g',{class:G.last===it.ci+':'+it.i?'hop':''},g);
+    if(canMove)el('circle',{cx:it.x,cy:it.y,r:.55,fill:'none',stroke:'#fff','stroke-width':.12,class:'ring'},grp);
+    pawnEls(grp,HEX[it.ci],it.x-20*sc,it.y-25.5*sc,sc);
     if(canMove){
       const hit=el('circle',{cx:it.x,cy:it.y,r:.6,fill:'transparent'},grp);
       hit.style.cursor='pointer';
-      const h=()=>tokClick(it.ci,it.i);
-      hit.addEventListener('click',h);
+      hit.addEventListener('click',()=>tokClick(it.ci,it.i));
     }
   });
 }
@@ -351,8 +408,7 @@ function score(ci,ti,d){
 function startGame(){
   SESSION++;
   G={players:CFG.map(t=>({type:t,t:[-1,-1,-1,-1]})),cur:0,dice:0,phase:'busy',sixes:0,winners:[],movable:[]};
-  $('setup').classList.add('hidden');
-  $('game').classList.remove('hidden');
+  show('game');
   closeOverlay();
   showDice(0);
   render();
@@ -360,20 +416,24 @@ function startGame(){
 }
 
 function updateUI(msg){
-  const ci=G.cur,c=HEX[ci];
-  $('turn').style.setProperty('--c',c);
-  $('turn').lastChild.textContent=who(ci)+'-এর চাল';
-  $('dice').style.setProperty('--c',c);
-  const human=G.players[ci].type==='human';
+  const ci=G.cur,human=G.players[ci].type==='human';
+  for(let k=0;k<4;k++){
+    const P=G.players[k],pn=$('p'+k);
+    pn.style.visibility=P.type==='off'?'hidden':'visible';
+    pn.classList.toggle('on',k===ci&&G.phase!=='over');
+    pn.querySelector('.pt').textContent=P.type==='bot'?'কম্পিউটার':'মানুষ';
+    pn.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('f',P.t[i]===56));
+    const w=G.winners.indexOf(k);
+    pn.querySelector('.rk').textContent=w>=0?' '+['🥇','🥈','🥉','🏅'][w]:'';
+    const q=$('q'+k);
+    if(q){q.setAttribute('stroke',k===ci?'#fff':'none');q.setAttribute('stroke-width',k===ci?.25:0);}
+  }
+  $('p'+ci).querySelector('.dslot').appendChild($('dice'));
+  $('dice').style.setProperty('--c',HEX[ci]);
   $('dice').disabled=!(G.phase==='roll'&&human);
   $('dice').classList.toggle('ready',G.phase==='roll'&&human);
-  for(let k=0;k<4;k++){
-    const q=$('q'+k);if(!q)continue;
-    q.setAttribute('stroke',k===ci?'#fff':'none');
-    q.setAttribute('stroke-width',k===ci?.25:0);
-  }
   if(msg!==undefined)$('msg').textContent=msg;
-  else if(G.phase==='roll')$('msg').textContent=human?'ডাইসে ট্যাপ করুন':'ভাবছে…';
+  else if(G.phase==='roll')$('msg').textContent=human?NAMES[ci]+' — ডাইসে ট্যাপ করুন':NAMES[ci]+' (কম্পিউটার) ভাবছে…';
 }
 
 function nextTurn(from){
@@ -421,7 +481,7 @@ function tokClick(ci,ti){
 async function moveToken(ci,ti,d){
   const P=G.players[ci];
   if(P.t[ti]<0){P.t[ti]=0;SFX.out();render();await wait(280);}
-  else for(let s=0;s<d;s++){P.t[ti]++;SFX.step();render();await wait(170);}
+  else for(let s=0;s<d;s++){P.t[ti]++;G.last=ci+':'+ti;SFX.step();render();await wait(170);}
   let captured=false;
   const p=P.t[ti];
   if(p<=50){
@@ -436,7 +496,7 @@ async function moveToken(ci,ti,d){
       }
     }
   }
-  render();
+  G.last='';render();
   if(captured)SFX.cut();else if(p===56)SFX.home();
   return {captured,finished:p===56};
 }
@@ -477,7 +537,7 @@ function showOverlay(title,body,btns){
 function closeOverlay(){$('overlay').classList.add('hidden');}
 function backToSetup(){
   SESSION++;closeOverlay();
-  $('game').classList.add('hidden');$('setup').classList.remove('hidden');
+  show('home');
 }
 function endGame(){
   G.phase='over';
@@ -512,28 +572,69 @@ $('menuBtn').onclick=openMenu;
 const APP_BUILD=0;
 const APP_REPO="";
 let updUrl='';
+async function latestInfo(){
+  try{
+    const r=await fetch('https://raw.githubusercontent.com/'+APP_REPO+'/release-info/version.json?t='+(Date.now()/60000|0));
+    if(r.ok){const j=await r.json();return {n:parseInt(j.build,10),url:j.url};}
+  }catch(e){}
+  const r=await fetch('https://api.github.com/repos/'+APP_REPO+'/releases/latest');
+  if(!r.ok)throw r.status;
+  const j=await r.json();
+  const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));
+  return {n:parseInt(String(j.tag_name).replace(/\D/g,''),10),url:a&&a.browser_download_url};
+}
 async function checkUpdate(){
   const note=t=>{$('ver').textContent=t;};
   if(!APP_REPO||!APP_BUILD){note('ডেভেলপমেন্ট সংস্করণ');return;}
   const base='সংস্করণ '+APP_BUILD;
   try{
-    const r=await fetch('https://api.github.com/repos/'+APP_REPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}});
-    if(!r.ok){note(base+' · আপডেট চেক হয়নি ('+r.status+')');return;}
-    const j=await r.json();
-    const n=parseInt(String(j.tag_name).replace(/\D/g,''),10);
-    if(!(n>APP_BUILD)){note(base+' · আপ-টু-ডেট ✓');return;}
-    const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));
-    updUrl=a?a.browser_download_url:'https://github.com/'+APP_REPO+'/releases/latest/download/Ludo.apk';
-    note(base+' · নতুন সংস্করণ '+n+' পাওয়া গেছে');
+    const info=await latestInfo();
+    if(!(info.n>APP_BUILD)){note(base+' · আপ-টু-ডেট ✓');return;}
+    updUrl=info.url||('https://github.com/'+APP_REPO+'/releases/latest/download/Ludo.apk');
+    note(base+' · নতুন সংস্করণ '+info.n+' পাওয়া গেছে');
     $('upd').classList.remove('hidden');
     document.documentElement.style.setProperty('--bn',(($('upd').offsetHeight)||52)+'px');
-  }catch(e){note(base+' · ইন্টারনেট সমস্যা, আপডেট চেক হয়নি');}
+  }catch(e){note(base+' · আপডেট চেক হয়নি'+(typeof e==='number'?' ('+e+')':''));}
 }
 $('updGo').onclick=()=>{if(updUrl)window.location.href=updUrl;};
 $('updX').onclick=()=>{$('upd').classList.add('hidden');document.documentElement.style.setProperty('--bn','0px');};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('upd').classList.contains('hidden'))checkUpdate();});
 
-initDice();buildBoard();drawSetup();drawOpts();checkUpdate();
+/* ====== home & panels ====== */
+const BN={1:'১',2:'২',3:'৩',4:'৪'};
+const SOLO_CFG={1:['human','off','bot','off'],2:['human','bot','bot','off'],3:['human','bot','bot','bot']};
+const FR_CFG={2:['human','off','human','off'],3:['human','human','human','off'],4:['human','human','human','human']};
+let SOLO=1,FRIENDS=2;
+function show(id){['home','custom','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id));}
+function drawHome(){
+  [['soloChips',[1,2,3],()=>SOLO,v=>{SOLO=v;}],['frChips',[2,3,4],()=>FRIENDS,v=>{FRIENDS=v;}]].forEach(c=>{
+    const box=$(c[0]);box.innerHTML='';
+    c[1].forEach(v=>{
+      const b=document.createElement('button');b.textContent=BN[v]+' জন';
+      if(c[2]()===v)b.className='on';
+      b.onclick=()=>{c[3](v);drawHome();};
+      box.appendChild(b);
+    });
+  });
+}
+function buildPanels(){
+  [[0,'rowT'],[1,'rowT'],[3,'rowB'],[2,'rowB']].forEach(x=>{
+    const ci=x[0],d=document.createElement('div');
+    d.className='panel';d.id='p'+ci;d.style.setProperty('--c',HEX[ci]);
+    d.innerHTML='<div class="av">'+pawnSVG(ci)+'</div><div class="pi"><b>'+NAMES[ci]+'<span class="rk"></span></b><span class="pt"></span><div class="dots"><i></i><i></i><i></i><i></i></div></div><div class="dslot"></div>';
+    $(x[1]).appendChild(d);
+  });
+}
+const quick=c=>{CFG=c.slice();ac();startGame();};
+$('goSolo').onclick=()=>quick(SOLO_CFG[SOLO]);
+$('goFr').onclick=()=>quick(FR_CFG[FRIENDS]);
+$('goCustom').onclick=()=>{drawSetup();show('custom');};
+$('customBack').onclick=()=>show('home');
+$('sndBtn').onclick=toggleSnd;
+$('optRules').onclick=()=>showOverlay('নিয়ম','<div class="rules">• ৬ পড়লে গুটি বের হয়, আবার চাল পাওয়া যায়।<br>• প্রতিপক্ষের গুটি কাটলে বা নিজের গুটি ঘরে তুললে আবার চাল।<br>• ★ চিহ্নিত ঘরে গুটি কাটা যায় না।<br>• পরপর তিনবার ৬ পড়লে চাল বাতিল।<br>• ঘরে তুলতে ঠিক সংখ্যার চাল লাগে।</div>',[{t:'বুঝেছি',pri:true,fn:closeOverlay}]);
+$('pawns').innerHTML=[0,1,2,3].map(ci=>'<span style="animation-delay:'+(ci*.12)+'s">'+pawnSVG(ci)+'</span>').join('');
+
+initDice();buildBoard();buildPanels();drawSetup();drawHome();drawOpts();checkUpdate();
 </script>
 </body>
 </html>
