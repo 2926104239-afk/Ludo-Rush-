@@ -143,12 +143,14 @@ jobs:
           done
 
       - name: Sign APK
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           cd android/app/build/outputs/apk/release
           $BT/zipalign -f -p 4 app-release-unsigned.apk aligned.apk
           $BT/apksigner sign --ks "$RUNNER_TEMP/ludo.p12" --ks-type PKCS12 \
-            --ks-pass pass:ludoKey2026 --ks-key-alias ludo --key-pass pass:ludoKey2026 \
+            --ks-pass env:KS_PASS --ks-key-alias ludo --key-pass env:KS_PASS \
             --out Ludo.apk aligned.apk
           $BT/apksigner verify Ludo.apk
 
