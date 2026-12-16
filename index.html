@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);overflow:hid
 button{font:inherit;color:inherit;cursor:pointer}
 .hidden{display:none!important}
 .screen{height:100dvh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:14px;
-  padding:calc(max(14px,env(safe-area-inset-top)) + var(--bn)) 14px max(14px,env(safe-area-inset-bottom))}
+  padding:calc(max(36px,env(safe-area-inset-top)) + var(--bn)) 14px max(14px,env(safe-area-inset-bottom))}
 .hint{color:var(--mu);font-size:13px;text-align:center;margin:0;max-width:420px;line-height:1.5}
 
 /* home */
@@ -82,10 +82,10 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 .by{display:flex;align-items:center;justify-content:center;margin-top:7px;font-size:11px;font-weight:500;font-style:italic;font-family:Georgia,'Times New Roman',serif;letter-spacing:1px;color:#aeb8c2;text-shadow:1px 1px 0 #2a3138,2px 2px 2px rgba(0,0,0,.5);opacity:.95;pointer-events:none;user-select:none}
 .by span{display:inline-flex;align-items:baseline;gap:6px}
 .by b{position:relative;display:inline-block;font-style:normal;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:5px;line-height:1.1}
-.by b .e{position:absolute;left:0;top:0;color:#3d4852;text-shadow:1px 1px 0 #36404a,2px 2px 0 #2f3841,3px 3px 0 #28303a,4px 4px 0 #222a32,5px 6px 6px rgba(0,0,0,.65)}
-.by b .f{position:relative;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) 100% 0/250% 100% no-repeat,linear-gradient(180deg,#ffffff 0%,#eef2f6 20%,#a3aeb9 42%,#4a5560 50%,#cfd7de 53%,#ffffff 72%,#9fa9b4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:glint 4.5s ease-in-out infinite}
+.by b .be{position:absolute;left:0;top:0;color:#3d4852;text-shadow:1px 1px 0 #36404a,2px 2px 0 #2f3841,3px 3px 0 #28303a,4px 4px 0 #222a32,5px 6px 6px rgba(0,0,0,.65)}
+.by b .bf{position:relative;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) 100% 0/250% 100% no-repeat,linear-gradient(180deg,#ffffff 0%,#eef2f6 20%,#a3aeb9 42%,#4a5560 50%,#cfd7de 53%,#ffffff 72%,#9fa9b4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:glint 4.5s ease-in-out infinite}
 @keyframes glint{0%,55%{background-position:100% 0,0 0}100%{background-position:0% 0,0 0}}
-@media (prefers-reduced-motion:reduce){.by b .f{animation:none}}
+@media (prefers-reduced-motion:reduce){.by b .bf{animation:none}}
 .mini{font-weight:900;font-size:21px;text-shadow:1px 1px 0 var(--r),2px 2px 0 var(--y),3px 3px 0 var(--g),4px 4px 0 var(--b)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .panel{display:grid;grid-template-columns:34px 1fr 54px;gap:6px;align-items:center;padding:6px;border-radius:14px;
@@ -155,6 +155,18 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 .card .btns{display:flex;flex-direction:column;gap:8px}
 .card button{border:1px solid var(--ln);background:#0f242c;border-radius:12px;padding:13px;font-size:16px}
 .card button.pri{background:var(--y);color:#201600;font-weight:800;border:0}
+.mgrp{background:#0f242c;border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;font-size:16px;border-bottom:1px solid var(--ln);cursor:pointer}
+.mrow:last-child{border-bottom:0}
+.mrow:active{background:#ffffff0f}
+.mrow .v{color:var(--mu);font-size:15px}
+.sw{width:44px;height:25px;border-radius:13px;background:#34494f;position:relative;flex:none;transition:background .2s}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on{background:#1fa05a}.sw.on::after{left:22px}
+.mfoot{text-align:center;font-size:12px;color:var(--mu);opacity:.85;letter-spacing:.3px;margin-top:2px}
+.about{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mu);font-size:14px;text-align:center}
+.about .al{font-size:44px;line-height:1}
+.about b{color:var(--tx);font-size:19px;letter-spacing:1px}
 </style>
 </head>
 <body>
@@ -171,7 +183,7 @@ h3.ttl{margin:8px 0 0;font-size:24px}
   <div class="hero">
     <div class="pawns" id="pawns"></div>
     <h1 class="logo">Ludo Rush</h1>
-    <div class="by"><span>by <b><i class="e" aria-hidden="true">BAKIR</i><i class="f">BAKIR</i></b></span></div>
+    <div class="by"><span>by <b><i class="be" aria-hidden="true">BAKIR</i><i class="bf">BAKIR</i></b></span></div>
     <p class="tag tx">বন্ধুদের সাথে আড্ডা জমান</p>
   </div>
   <div class="cards">
@@ -198,7 +210,7 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 
 <div id="game" class="screen hidden">
   <div class="stage">
-    <div class="bar"><button class="ib" id="menuBtn" aria-label="মেনু">☰</button><div class="ttl"><div class="mini">Ludo Rush</div><div class="by"><span>by <b><i class="e" aria-hidden="true">BAKIR</i><i class="f">BAKIR</i></b></span></div></div><button class="ib" id="sndBtn" aria-label="সাউন্ড">🔊</button></div>
+    <div class="bar"><button class="ib" id="menuBtn" aria-label="মেনু">☰</button><div class="ttl"><div class="mini">Ludo Rush</div><div class="by"><span>by <b><i class="be" aria-hidden="true">BAKIR</i><i class="bf">BAKIR</i></b></span></div></div><button class="ib" id="sndBtn" aria-label="সাউন্ড">🔊</button></div>
     <div class="row" id="rowT"></div>
     <div id="bw"><canvas id="board"></canvas><div id="turn"></div><div id="tokens"></div></div>
     <div class="row" id="rowB"></div>
@@ -278,7 +290,7 @@ const FR=[
 ['চাল দেওয়ার মতো গুটি নেই','No piece can move'],['একটি গুটি বেছে নিন','Choose a piece'],['সব গুটি ঘরে তুলেছে!','got all pieces home!'],
 ['গুটি কাটা পড়েছে! আবার চাল','Captured! Roll again'],['গুটি ঘরে! আবার চাল','Piece home! Roll again'],['৬ পড়েছে! আবার চাল','Six! Roll again'],
 ['খেলা শেষ','Game over'],['সেটআপে ফিরুন','Back to menu'],['মেনু','Menu'],['মেনুতে ফিরুন','Back to menu'],['খেলা ছেড়ে বের হবেন?','Leave the game?'],['না, খেলুন','No, keep playing'],['আবার ব্যাক চাপলে অ্যাপ বন্ধ হবে','Press back again to exit'],['সহজ','Easy'],['মাঝারি','Medium'],['কঠিন','Hard'],['খেলা চালিয়ে যান','Resume'],
-['নতুন খেলা (একই প্লেয়ার)','New game (same players)'],['১ম','1st'],['২য়','2nd'],['৩য়','3rd'],['৪র্থ','4th'],
+['নতুন খেলা (একই প্লেয়ার)','New game (same players)'],['ভাইব্রেশন','Vibration'],['ভাষা','Language'],['সম্পর্কে','About'],['ডেভেলপার','Developer'],['বন্ধ করুন','Close'],['১ম','1st'],['২য়','2nd'],['৩য়','3rd'],['৪র্থ','4th'],
 ['১','1'],['২','2'],['৩','3'],['৪','4'],[' জন',''],['লাল','Red'],['সবুজ','Green'],['হলুদ','Yellow'],['নীল','Blue'],
 ['আপ-টু-ডেট ✓','Up to date ✓'],['নতুন সংস্করণ','New version'],['পাওয়া গেছে','available'],['সংস্করণ','Version'],
 ['ইন্টারনেট সমস্যা, ','No internet, '],['ডেভেলপমেন্ট সংস্করণ','Dev version'],['চেক হচ্ছে…','Checking…'],
@@ -963,19 +975,40 @@ $('optD3').onclick=()=>{SET.d3=!SET.d3;saveSet();drawOpts();paintTokens();};
 $('optUpd').onclick=()=>{$('ver').textContent=X('চেক হচ্ছে…');checkUpdate();};
 $('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human')doRoll().catch(()=>{});};
 function showAbout(back){
-  showOverlay('সম্পর্কে','<div class="rules" style="text-align:center">🎲 Ludo Rush<br><br>ডেভেলপার: <b>BAKIR</b></div>',[{t:'বন্ধ করুন',pri:true,fn:back||closeOverlay}]);
+  const v=(typeof APP_BUILD!=='undefined'&&APP_BUILD)?('সংস্করণ '+APP_BUILD):'ডেভেলপমেন্ট সংস্করণ';
+  showOverlay('সম্পর্কে','<div class="about"><div class="al">🎲</div><b>Ludo Rush</b><span>'+v+'</span><span style="margin-top:10px">ডেভেলপার</span><b>BAKIR</b></div>',[{t:'বন্ধ করুন',pri:true,fn:back||closeOverlay}]);
 }
 function openMenu(){
-  showOverlay('মেনু','',[
-    {t:'খেলা চালিয়ে যান',pri:true,fn:closeOverlay},
-    {t:musLabel(),fn:()=>{toggleMus();openMenu();}},
-    {t:SET.sound?'🔊 সাউন্ড: চালু':'🔇 সাউন্ড: বন্ধ',fn:()=>{SET.sound=!SET.sound;saveSet();drawOpts();if(SET.sound)SFX.out();openMenu();}},
-    {t:SET.vib?'📳 ভাইব্রেশন: চালু':'📴 ভাইব্রেশন: বন্ধ',fn:()=>{SET.vib=!SET.vib;saveSet();drawOpts();vib(40);openMenu();}},
-    {t:'🎨 থিম',fn:()=>showThemes(openMenu)},
-    {t:'ℹ️ সম্পর্কে (Developer: BAKIR)',fn:()=>showAbout(openMenu)},
+  const sw=on=>'<i class="sw'+(on?' on':'')+'"></i>';
+  const arr=t=>'<span class="v">'+t+'</span>';
+  const rows=[
+    ['mus','🎵 মিউজিক',sw(SET.music)],
+    ['snd','🔊 সাউন্ড',sw(SET.sound)],
+    ['vib','📳 ভাইব্রেশন',sw(SET.vib)],
+    ['lang','🌐 ভাষা',arr((SET.lang==='en'?'English':'বাংলা')+' ›')],
+    ['theme','🎨 থিম',arr('›')],
+    ['about','ℹ️ সম্পর্কে',arr('›')]
+  ];
+  const body='<button class="pri" id="mResume">খেলা চালিয়ে যান</button><div class="mgrp">'+
+    rows.map(r=>'<div class="mrow" role="button" data-k="'+r[0]+'"><span>'+r[1]+'</span>'+r[2]+'</div>').join('')+'</div>';
+  showOverlay('মেনু',body,[
     {t:'নতুন খেলা (একই প্লেয়ার)',fn:startGame},
     {t:'সেটআপে ফিরুন',fn:backToSetup}
   ]);
+  const o=$('overlay');
+  const ver=(typeof APP_BUILD!=='undefined'&&APP_BUILD)?('v'+APP_BUILD):'dev';
+  const f=document.createElement('div');f.className='mfoot';f.textContent='Ludo Rush · '+ver+' · '+X('ডেভেলপার')+': BAKIR';
+  o.querySelector('.card').appendChild(f);
+  $('mResume').onclick=closeOverlay;
+  const ACT={
+    mus:()=>{toggleMus();openMenu();},
+    snd:()=>{SET.sound=!SET.sound;saveSet();drawOpts();if(SET.sound)SFX.out();openMenu();},
+    vib:()=>{SET.vib=!SET.vib;saveSet();drawOpts();vib(40);openMenu();},
+    lang:()=>{$('optLang').click();openMenu();},
+    theme:()=>showThemes(openMenu),
+    about:()=>showAbout(openMenu)
+  };
+  o.querySelectorAll('.mrow').forEach(r=>{r.onclick=ACT[r.dataset.k];});
 }
 $('menuBtn').onclick=openMenu;
 
