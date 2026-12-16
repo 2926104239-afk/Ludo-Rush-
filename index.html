@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#0f1720">
 <title>লুডো</title>
 <style>
-:root{--ink:#0f1720;--panel:#1a2533;--line:#2b3a4e;--txt:#eef2f7;--mut:#93a1b4;--accent:#eef2f7}
+:root{--ink:#0f1720;--panel:#1a2533;--line:#2b3a4e;--txt:#eef2f7;--mut:#93a1b4;--accent:#eef2f7;--bn:0px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);
   font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
 .hidden{display:none!important}
 .screen{height:100dvh;display:flex;flex-direction:column;align-items:center;
-  padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+  padding:calc(max(12px,env(safe-area-inset-top)) + var(--bn)) 14px max(12px,env(safe-area-inset-bottom))}
 
 /* ---------- setup ---------- */
 #setup{justify-content:center;gap:18px}
@@ -37,7 +37,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #turn{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700}
 #turn i{width:18px;height:18px;border-radius:50%;background:var(--c,#fff);box-shadow:0 0 0 3px #ffffff22}
 #menuBtn{border:1px solid var(--line);background:var(--panel);border-radius:10px;width:42px;height:38px;font-size:18px}
-#board{width:min(calc(100vw - 20px),calc(100dvh - 235px));max-width:560px;aspect-ratio:1;display:block;
+#board{width:min(calc(100vw - 20px),calc(100dvh - 235px - var(--bn)));max-width:560px;aspect-ratio:1;display:block;
   border-radius:14px;box-shadow:0 10px 30px #0008}
 #msg{min-height:24px;font-size:15px;color:var(--mut);text-align:center}
 #dice{--c:#eef2f7;width:84px;height:84px;border-radius:20px;border:4px solid var(--c);background:#f7f8fb;
@@ -54,6 +54,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes pulse{50%{opacity:.2}}
 @media (prefers-reduced-motion:reduce){#dice.ready,.ring{animation:none}}
 
+/* ---------- update banner ---------- */
+#upd{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;gap:8px;
+  padding:calc(env(safe-area-inset-top) + 8px) 10px 8px 14px;background:#2a9d5c;color:#fff;font-size:15px;font-weight:700}
+#upd button{border:0;background:transparent;color:#fff}
+#updGo{flex:1;text-align:left;font-weight:700;padding:6px 0}
+#updX{font-size:20px;padding:4px 8px}
+
 /* ---------- overlay ---------- */
 #overlay{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:100%;max-width:360px;
@@ -68,6 +75,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 </style>
 </head>
 <body>
+
+<div id="upd" class="hidden"><button id="updGo">🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন</button><button id="updX" aria-label="বন্ধ">✕</button></div>
 
 <div id="setup" class="screen">
   <h1>লুডো</h1>
@@ -446,7 +455,29 @@ $('menuBtn').onclick=()=>{
     {t:'সেটআপে ফিরুন',fn:backToSetup}
   ]);
 };
-initDice();buildBoard();drawSetup();
+/* ====== auto update (filled in by the GitHub build) ====== */
+const APP_BUILD=0;
+const APP_REPO="";
+let updUrl='';
+async function checkUpdate(){
+  if(!APP_REPO||!APP_BUILD)return;
+  try{
+    const r=await fetch('https://api.github.com/repos/'+APP_REPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}});
+    if(!r.ok)return;
+    const j=await r.json();
+    const n=parseInt(String(j.tag_name).replace(/\D/g,''),10);
+    if(!(n>APP_BUILD))return;
+    const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));
+    updUrl=a?a.browser_download_url:'https://github.com/'+APP_REPO+'/releases/latest/download/Ludo.apk';
+    $('upd').classList.remove('hidden');
+    document.documentElement.style.setProperty('--bn',(($('upd').offsetHeight)||52)+'px');
+  }catch(e){}
+}
+$('updGo').onclick=()=>{if(updUrl)window.location.href=updUrl;};
+$('updX').onclick=()=>{$('upd').classList.add('hidden');document.documentElement.style.setProperty('--bn','0px');};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('upd').classList.contains('hidden'))checkUpdate();});
+
+initDice();buildBoard();drawSetup();checkUpdate();
 </script>
 </body>
 </html>
