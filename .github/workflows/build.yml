@@ -41,7 +41,9 @@ jobs:
           grep -n "const APP_BUILD\|const APP_REPO" www/index.html
 
       - name: Install dependencies
-        run: npm install
+        run: |
+          npm install
+          npm install @capacitor/app@^7.0.0
 
       - name: Set app name
         run: |
@@ -58,7 +60,9 @@ jobs:
       - name: Vibrate permission
         run: |
           sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|&\n    <uses-permission android:name="android.permission.VIBRATE" />|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|android:launchMode="singleTask"|android:launchMode="singleTask"\n            android:screenOrientation="portrait"|' android/app/src/main/AndroidManifest.xml
           grep -n "uses-permission" android/app/src/main/AndroidManifest.xml
+          grep -n "screenOrientation\|launchMode" android/app/src/main/AndroidManifest.xml || true
 
       - name: App icon and splash screen
         continue-on-error: true
