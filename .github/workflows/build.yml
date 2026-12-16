@@ -123,7 +123,20 @@ jobs:
 
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          allprojects {
+            buildscript { repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } } }
+            repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+          }
+          EOF
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            echo "Build failed, retrying in 40s (attempt $i)"
+            sleep 40
+          done
 
       - name: Sign APK
         run: |
