@@ -41,6 +41,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .opts button{border:1px solid var(--ln);background:var(--pn);border-radius:10px;padding:8px 12px;font-size:13px}
 
+.names{display:block;border-top-color:var(--y)}
+.names h2{margin:0 0 8px;font-size:17px}
+.ng{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ng label{display:flex;background:#0f242c;border:1px solid var(--ln);border-left:5px solid var(--c);border-radius:10px;padding:0 10px}
+.ng input{width:100%;min-width:0;background:none;border:0;outline:0;color:var(--tx);font:inherit;font-size:15px;padding:10px 0;user-select:text;-webkit-user-select:text}
+.ng input::placeholder{color:#6f929b}
+
 /* custom seats */
 .seats{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
 .seat{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--pn);border:1px solid var(--ln);
@@ -75,15 +82,17 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 .ring{animation:pulse .9s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.2}}
 #msg{min-height:30px;text-align:center;font-size:15px;background:#ffffff0f;border-radius:20px;padding:5px 14px;align-self:center}
-#dice{--c:#fff;width:54px;height:54px;border-radius:14px;border:3px solid var(--c);background:linear-gradient(145deg,#fff,#dfe6ea);
-  display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;gap:1px;box-shadow:0 4px 0 #0007}
-#dice i{border-radius:50%;margin:1px}
-#dice i.on{background:#18222f}
+#dice{--c:#fff;width:54px;height:54px;padding:0;border:0;background:none;perspective:260px;display:flex;align-items:center;justify-content:center}
+.cube{width:36px;height:36px;position:relative;transform-style:preserve-3d}
+.f{position:absolute;inset:0;border-radius:7px;background:linear-gradient(145deg,#fff,#d6dee5);border:1px solid #aab6c0;
+  display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:4px;backface-visibility:hidden}
+.f i{border-radius:50%;margin:1px}
+.f i.on{background:radial-gradient(circle at 35% 35%,#555,#111)}
+.f1{transform:translateZ(18px)}.f2{transform:rotateY(90deg) translateZ(18px)}.f3{transform:rotateX(90deg) translateZ(18px)}
+.f4{transform:rotateX(-90deg) translateZ(18px)}.f5{transform:rotateY(-90deg) translateZ(18px)}.f6{transform:rotateY(180deg) translateZ(18px)}
 #dice:disabled{opacity:1}
-#dice.ready{animation:ready 1s ease-in-out infinite}
-#dice.rolling{animation:shake .14s linear infinite}
-@keyframes ready{50%{transform:scale(1.12)}}
-@keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+#dice.ready{filter:drop-shadow(0 0 7px var(--c));animation:ready 1s ease-in-out infinite}
+@keyframes ready{50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){#dice.ready,.ring,.pawns span{animation:none}}
 
 /* banner + overlay */
@@ -106,30 +115,32 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 </head>
 <body>
 
-<div id="upd" class="hidden"><button id="updGo">🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন</button><button id="updX" aria-label="বন্ধ">✕</button></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gdefs"></defs></svg>
+<div id="upd" class="hidden"><button id="updGo" class="tx">🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন</button><button id="updX" aria-label="বন্ধ">✕</button></div>
 
 <div id="home" class="screen">
   <div class="hero">
     <div class="pawns" id="pawns"></div>
     <h1 class="logo">Ludo Rush</h1>
-    <p class="tag">বন্ধুদের সাথে আড্ডা জমান</p>
+    <p class="tag tx">বন্ধুদের সাথে আড্ডা জমান</p>
   </div>
   <div class="cards">
-    <section class="card2" style="--c:#e5383b"><h2>কম্পিউটারের সাথে</h2><p>আপনি একা, বিপক্ষে কম্পিউটার</p><div class="chips" id="soloChips"></div><button class="go" id="goSolo">খেলুন</button></section>
-    <section class="card2" style="--c:#2d6fe3"><h2>বন্ধুদের সাথে</h2><p>একই ফোনে পালা করে</p><div class="chips" id="frChips"></div><button class="go" id="goFr">খেলুন</button></section>
-    <button class="link" id="goCustom">⚙ নিজের মতো সাজান</button>
+    <section class="card2" style="--c:#e5383b"><h2 class="tx">কম্পিউটারের সাথে</h2><p class="tx">আপনি একা, বিপক্ষে কম্পিউটার</p><div class="chips" id="soloChips"></div><button class="go tx" id="goSolo">খেলুন</button></section>
+    <section class="card2" style="--c:#2d6fe3"><h2 class="tx">বন্ধুদের সাথে</h2><p class="tx">একই ফোনে পালা করে</p><div class="chips" id="frChips"></div><button class="go tx" id="goFr">খেলুন</button></section>
+    <section class="card2 names"><h2 class="tx">খেলোয়াড়ের নাম</h2><div class="ng" id="ng"></div></section>
+    <button class="link tx" id="goCustom">⚙ নিজের মতো সাজান</button>
   </div>
-  <div class="opts"><button id="optSnd"></button><button id="optVib"></button><button id="optRules">📖 নিয়ম</button><button id="optUpd">🔄 আপডেট চেক</button></div>
+  <div class="opts"><button id="optSnd"></button><button id="optVib"></button><button id="optLang"></button><button id="optRules" class="tx">📖 নিয়ম</button><button id="optUpd" class="tx">🔄 আপডেট চেক</button></div>
   <p class="hint" id="ver"></p>
 </div>
 
 <div id="custom" class="screen hidden">
-  <h3 class="ttl">নিজের মতো সাজান</h3>
-  <p class="hint">প্রতিটি রঙে কে খেলবে বেছে নিন</p>
+  <h3 class="ttl tx">নিজের মতো সাজান</h3>
+  <p class="hint tx">প্রতিটি রঙে কে খেলবে বেছে নিন</p>
   <div class="seats" id="seats"></div>
-  <button id="start" class="go wide">খেলা শুরু</button>
+  <button id="start" class="go wide tx">খেলা শুরু</button>
   <p class="hint" id="hint"></p>
-  <button class="link" id="customBack">← ফিরে যান</button>
+  <button class="link tx" id="customBack">← ফিরে যান</button>
 </div>
 
 <div id="game" class="screen hidden">
@@ -192,8 +203,32 @@ function wait(ms){
 }
 
 /* ====== sound & vibration ====== */
-const SET={sound:true,vib:true};
+const SET={sound:true,vib:true,lang:'bn',names:['','','','']};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('ludoSet')||'{}'));}catch(e){}
+if(!Array.isArray(SET.names)||SET.names.length!==4)SET.names=['','','',''];
+const FR=[
+['কম্পিউটারের সাথে','Vs Computer'],['আপনি একা, বিপক্ষে কম্পিউটার','You vs the computer'],['বন্ধুদের সাথে আড্ডা জমান','Play with your friends'],
+['বন্ধুদের সাথে','With Friends'],['একই ফোনে পালা করে','Pass & play on one phone'],['আবার খেলুন','Play again'],['খেলুন','Play'],
+['নিজের মতো সাজান','Custom setup'],['খেলোয়াড়ের নাম','Player names'],['প্রতিটি রঙে কে খেলবে বেছে নিন','Choose who plays each colour'],
+['খেলা শুরু','Start game'],['ফিরে যান','Back'],['কমপক্ষে ২ জন প্লেয়ার লাগবে','At least 2 players needed'],
+['কম্পিউটার','Computer'],['মানুষ','Human'],['বন্ধ','Off'],['চালু','On'],['সাউন্ড','Sound'],['ভাইব্রেশন','Vibration'],
+['নিয়ম','Rules'],['আপডেট চেক হয়নি','Update check failed'],['আপডেট চেক','Check update'],['বুঝেছি','Got it'],
+['৬ পড়লে গুটি বের হয়, আবার চাল পাওয়া যায়।','Roll a 6 to bring a piece out and roll again.'],
+['প্রতিপক্ষের গুটি কাটলে বা নিজের গুটি ঘরে তুললে আবার চাল।','Capture a piece or get one home to roll again.'],
+['★ চিহ্নিত ঘরে গুটি কাটা যায় না।','Pieces on ★ squares are safe.'],['পরপর তিনবার ৬ পড়লে চাল বাতিল।','Three 6s in a row cancels the turn.'],
+['ঘরে তুলতে ঠিক সংখ্যার চাল লাগে।','You need the exact number to get home.'],['প্রতিটি রঙের চার গুটি: রাজা, রানী, মন্ত্রী ও নৌকা।','Each colour has four pieces: King, Queen, Minister and Rook.'],
+['ডাইসে ট্যাপ করুন','tap the dice'],['ভাবছে…','is thinking…'],['তিনবার ৬ — চাল বাতিল','Three 6s — turn lost'],
+['চাল দেওয়ার মতো গুটি নেই','No piece can move'],['একটি গুটি বেছে নিন','Choose a piece'],['সব গুটি ঘরে তুলেছে!','got all pieces home!'],
+['গুটি কাটা পড়েছে! আবার চাল','Captured! Roll again'],['গুটি ঘরে! আবার চাল','Piece home! Roll again'],['৬ পড়েছে! আবার চাল','Six! Roll again'],
+['খেলা শেষ','Game over'],['সেটআপে ফিরুন','Back to menu'],['মেনু','Menu'],['খেলা চালিয়ে যান','Resume'],
+['নতুন খেলা (একই প্লেয়ার)','New game (same players)'],['১ম','1st'],['২য়','2nd'],['৩য়','3rd'],['৪র্থ','4th'],
+['১','1'],['২','2'],['৩','3'],['৪','4'],[' জন',''],['লাল','Red'],['সবুজ','Green'],['হলুদ','Yellow'],['নীল','Blue'],
+['আপ-টু-ডেট ✓','Up to date ✓'],['নতুন সংস্করণ','New version'],['পাওয়া গেছে','available'],['সংস্করণ','Version'],
+['ইন্টারনেট সমস্যা, ','No internet, '],['ডেভেলপমেন্ট সংস্করণ','Dev version'],['চেক হচ্ছে…','Checking…'],
+['🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন','🔔 Update available — tap to download']
+].sort((a,b)=>b[0].length-a[0].length);
+const X=s=>{s=String(s);if(SET.lang!=='en')return s;FR.forEach(p=>{s=s.split(p[0]).join(p[1]);});return s;};
+const nm=ci=>(SET.names[ci]||'').trim()||X(NAMES[ci]);
 function saveSet(){try{localStorage.setItem('ludoSet',JSON.stringify(SET));}catch(e){}}
 let AC=null;
 function ac(){
@@ -225,8 +260,9 @@ const SFX={
   win(){[523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,i*.12,.2,'triangle',.16));vib([100,60,100,60,220]);}
 };
 function drawOpts(){
-  $('optSnd').textContent=SET.sound?'🔊 সাউন্ড চালু':'🔇 সাউন্ড বন্ধ';
-  $('optVib').textContent=SET.vib?'📳 ভাইব্রেশন চালু':'📴 ভাইব্রেশন বন্ধ';
+  $('optSnd').textContent=X(SET.sound?'🔊 সাউন্ড চালু':'🔇 সাউন্ড বন্ধ');
+  $('optVib').textContent=X(SET.vib?'📳 ভাইব্রেশন চালু':'📴 ভাইব্রেশন বন্ধ');
+  $('optLang').textContent='🌐 '+(SET.lang==='en'?'বাংলা':'English');
   $('sndBtn').textContent=SET.sound?'🔊':'🔇';
 }
 function toggleSnd(){SET.sound=!SET.sound;saveSet();drawOpts();if(SET.sound)SFX.out();}
@@ -238,10 +274,10 @@ function drawSetup(){
   const box=$('seats');box.innerHTML='';
   NAMES.forEach((n,ci)=>{
     const row=document.createElement('div');row.className='seat';row.style.setProperty('--c',HEX[ci]);
-    row.innerHTML='<b>'+n+'</b>';
+    row.innerHTML='<b>'+nm(ci)+'</b>';
     const seg=document.createElement('div');seg.className='seg';
     TYPES.forEach(([t,label])=>{
-      const b=document.createElement('button');b.textContent=label;
+      const b=document.createElement('button');b.textContent=X(label);
       if(CFG[ci]===t)b.className='on';
       b.onclick=()=>{CFG[ci]=t;drawSetup();};
       seg.appendChild(b);
@@ -250,24 +286,40 @@ function drawSetup(){
   });
   const active=CFG.filter(t=>t!=='off').length;
   $('start').disabled=active<2;
-  $('hint').textContent=active<2?'কমপক্ষে ২ জন প্লেয়ার লাগবে':'';
+  $('hint').textContent=active<2?X('কমপক্ষে ২ জন প্লেয়ার লাগবে'):'';
 }
 
 /* ====== board ====== */
-const PAWN='M10 40C12 30 15 26 17 22L23 22C25 26 28 30 30 40Z';
-function pawnEls(parent,color,tx,ty,sc){
-  const g=el('g',{transform:'translate('+tx+','+ty+') scale('+sc+')',stroke:'#0d1a20','stroke-width':1.6,'stroke-linejoin':'round'},parent);
-  el('ellipse',{cx:20,cy:42,rx:15,ry:5,fill:color},g);
-  el('path',{d:PAWN,fill:color},g);
-  el('ellipse',{cx:20,cy:22,rx:7.5,ry:2.6,fill:color},g);
-  el('circle',{cx:20,cy:13,r:9,fill:color},g);
-  el('ellipse',{cx:16.5,cy:10,rx:3.2,ry:2.2,fill:'#fff',opacity:.5,stroke:'none'},g);
+function pieceInner(type,ci){
+  const f='url(#gl'+ci+')',w='fill="'+f+'" stroke="#0d1a20" stroke-width="1.2" stroke-linejoin="round"';
+  let h='<ellipse cx="20" cy="50" rx="15" ry="5" '+w+'/><path d="M6 50Q6 44 12 43H28Q34 44 34 50Z" '+w+'/>';
+  if(type===3){
+    h+='<path d="M12 43L14 25H26L28 43Z" '+w+'/><path d="M11 25V12H15V16H18V12H22V16H25V12H29V25Z" '+w+'/><rect x="10" y="23" width="20" height="3.2" rx="1.4" '+w+'/>';
+  }else{
+    h+='<path d="M12 43C14 34 16 29 17 23H23C24 29 26 34 28 43Z" '+w+'/><ellipse cx="20" cy="23" rx="8" ry="2.7" '+w+'/>';
+    if(type===0)h+='<circle cx="20" cy="16.5" r="6.5" '+w+'/><path d="M18.5 10V6.5H15.5V3.5H18.5V1H21.5V3.5H24.5V6.5H21.5V10Z" '+w+'/>';
+    if(type===1)h+='<circle cx="20" cy="18" r="5.5" '+w+'/><path d="M13 18L12 8.5L16.5 13L20 5.5L23.5 13L28 8.5L27 18Z" '+w+'/><circle cx="12" cy="7.5" r="1.9" '+w+'/><circle cx="20" cy="4.5" r="1.9" '+w+'/><circle cx="28" cy="7.5" r="1.9" '+w+'/>';
+    if(type===2)h+='<path d="M20 5C27 10 28 17.5 25 23H15C12 17.5 13 10 20 5Z" '+w+'/><circle cx="20" cy="4" r="2.1" '+w+'/><path d="M20 10V16M17 13H23" stroke="#0d1a20" stroke-width="1.3" fill="none"/>';
+  }
+  return h+'<ellipse cx="15.2" cy="32" rx="1.7" ry="8" fill="#fff" opacity=".32"/>';
 }
-function pawnSVG(ci){
-  return '<svg viewBox="0 0 40 48" width="100%" height="100%"><g stroke="#0d1a20" stroke-width="1.6" stroke-linejoin="round" fill="'+HEX[ci]+'"><ellipse cx="20" cy="42" rx="15" ry="5"/><path d="'+PAWN+'"/><ellipse cx="20" cy="22" rx="7.5" ry="2.6"/><circle cx="20" cy="13" r="9"/></g><ellipse cx="16.5" cy="10" rx="3.2" ry="2.2" fill="#fff" opacity=".5"/></svg>';
+function pawnEls(parent,ci,type,tx,ty,sc){
+  const g=el('g',{transform:'translate('+tx+','+ty+') scale('+sc+')'},parent);
+  g.innerHTML=pieceInner(type,ci);
+}
+function pawnSVG(ci,type){
+  return '<svg viewBox="0 0 40 56" width="100%" height="100%">'+pieceInner(type||0,ci)+'</svg>';
 }
 function buildBoard(){
   const svg=$('board');svg.innerHTML='';
+  const mix=(h,t,w)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.substr(i,2),16)*(1-t)+w*t).toString(16).padStart(2,'0')).join('');
+  const defs=$('gdefs');defs.innerHTML='';
+  HEX.forEach((c,i)=>{
+    const g=el('linearGradient',{id:'gl'+i,x1:0,y1:0,x2:1,y2:0},defs);
+    [[0,mix(c,.5,0)],[.26,mix(c,.62,255)],[.5,c],[.8,mix(c,.28,0)],[1,mix(c,.55,0)]].forEach(q=>el('stop',{offset:q[0],'stop-color':q[1]},g));
+  });
+  const cg=el('linearGradient',{id:'cg',x1:0,y1:0,x2:1,y2:1},defs);
+  el('stop',{offset:0,'stop-color':'#ffffff'},cg);el('stop',{offset:1,'stop-color':'#efe5cd'},cg);
   el('rect',{x:-.7,y:-.7,width:16.4,height:16.4,rx:1,fill:'#0f2831'},svg);
   el('rect',{x:-.3,y:-.3,width:15.6,height:15.6,rx:.5,fill:'none',stroke:'#f7b801','stroke-width':.07},svg);
   for(let t=.3,k=0;t<15;t+=.6,k++){
@@ -290,7 +342,7 @@ function buildBoard(){
   const cell=(r,c,fill)=>el('rect',{x:c,y:r,width:1,height:1,fill,stroke:'#cdbf9f','stroke-width':.05},svg);
   PATH.forEach(([r,c],idx)=>{
     const si=START.indexOf(idx);
-    cell(r,c,si>=0?HEX[si]:'#fff');
+    cell(r,c,si>=0?HEX[si]:'url(#cg)');
     if(SAFE.has(idx)){
       const t=el('text',{x:c+.5,y:r+.52,'text-anchor':'middle','dominant-baseline':'central','font-size':.72,
         fill:si>=0?'#ffffffee':'#b9a982'},svg);
@@ -333,12 +385,13 @@ function render(){
   });
   items.sort((a,b)=>a.y-b.y);
   items.forEach(it=>{
-    const sc=it.p===56?.013:it.small?.017:it.p<0?.026:.021;
+    const sc=it.p===56?.011:it.small?.0135:it.p<0?.02:.0185;
     const P=G.players[it.ci];
     const canMove=G.phase==='move'&&it.ci===G.cur&&G.movable.some(m=>P.t[m]===it.p);
     const grp=el('g',{class:G.last===it.ci+':'+it.i?'hop':''},g);
     if(canMove)el('circle',{cx:it.x,cy:it.y,r:.55,fill:'none',stroke:'#fff','stroke-width':.12,class:'ring'},grp);
-    pawnEls(grp,HEX[it.ci],it.x-20*sc,it.y-25.5*sc,sc);
+    el('ellipse',{cx:it.x,cy:it.y+21*sc,rx:15*sc,ry:4.6*sc,fill:'#000',opacity:.35},grp);
+    pawnEls(grp,it.ci,it.i,it.x-20*sc,it.y-30*sc,sc);
     if(canMove){
       const hit=el('circle',{cx:it.x,cy:it.y,r:.6,fill:'transparent'},grp);
       hit.style.cursor='pointer';
@@ -349,18 +402,30 @@ function render(){
 
 /* ====== dice UI ====== */
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const ROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
+let cube=null;
 function initDice(){
-  const d=$('dice');d.innerHTML='';
-  for(let i=0;i<9;i++)d.appendChild(document.createElement('i'));
+  const d=$('dice');d.innerHTML='<div class="cube"></div>';cube=d.firstChild;
+  for(let v=1;v<=6;v++){
+    const f=document.createElement('div');f.className='f f'+v;
+    for(let i=0;i<9;i++){const q=document.createElement('i');if(PIPS[v].includes(i))q.className='on';f.appendChild(q);}
+    cube.appendChild(f);
+  }
+  showDice(1);
 }
-function showDice(v){
-  const pips=$('dice').children;
-  for(let i=0;i<9;i++)pips[i].className=(PIPS[v]||[]).includes(i)?'on':'';
+function setCube(v,spin){
+  const r=ROT[v]||ROT[1];
+  const ax=r[0]+(spin?360*(2+Math.floor(Math.random()*2)):0);
+  const ay=r[1]+(spin?360*(2+Math.floor(Math.random()*2))*(Math.random()<.5?-1:1):0);
+  cube.style.transition='none';void cube.offsetWidth;
+  if(spin)cube.style.transition='transform .85s cubic-bezier(.15,.7,.25,1)';
+  cube.style.transform='rotateX('+ax+'deg) rotateY('+ay+'deg)';
 }
+function showDice(v){setCube(v,false);}
 
 /* ====== game logic ====== */
 function activeList(){return [0,1,2,3].filter(c=>G.players[c].type!=='off');}
-function who(ci){return NAMES[ci]+(G.players[ci].type==='bot'?' (কম্পিউটার)':'');}
+function who(ci){return nm(ci)+(G.players[ci].type==='bot'?' (কম্পিউটার)':'');}
 
 function movable(ci,d){
   const t=G.players[ci].t,res=[],seen=new Set();
@@ -421,7 +486,7 @@ function updateUI(msg){
     const P=G.players[k],pn=$('p'+k);
     pn.style.visibility=P.type==='off'?'hidden':'visible';
     pn.classList.toggle('on',k===ci&&G.phase!=='over');
-    pn.querySelector('.pt').textContent=P.type==='bot'?'কম্পিউটার':'মানুষ';
+    pn.querySelector('.pt').textContent=X(P.type==='bot'?'কম্পিউটার':'মানুষ');pn.querySelector('.nm').textContent=nm(k);
     pn.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('f',P.t[i]===56));
     const w=G.winners.indexOf(k);
     pn.querySelector('.rk').textContent=w>=0?' '+['🥇','🥈','🥉','🏅'][w]:'';
@@ -432,8 +497,8 @@ function updateUI(msg){
   $('dice').style.setProperty('--c',HEX[ci]);
   $('dice').disabled=!(G.phase==='roll'&&human);
   $('dice').classList.toggle('ready',G.phase==='roll'&&human);
-  if(msg!==undefined)$('msg').textContent=msg;
-  else if(G.phase==='roll')$('msg').textContent=human?NAMES[ci]+' — ডাইসে ট্যাপ করুন':NAMES[ci]+' (কম্পিউটার) ভাবছে…';
+  if(msg!==undefined)$('msg').textContent=X(msg);
+  else if(G.phase==='roll')$('msg').textContent=X(human?nm(ci)+' — ডাইসে ট্যাপ করুন':nm(ci)+' (কম্পিউটার) ভাবছে…');
 }
 
 function nextTurn(from){
@@ -450,11 +515,10 @@ function botTurn(){
 async function doRoll(){
   if(G.phase!=='roll')return;
   G.phase='busy';updateUI();
-  const dv=$('dice');dv.classList.add('rolling');
-  for(let k=0;k<8;k++){showDice(1+Math.floor(Math.random()*6));SFX.tick();await wait(70);}
-  dv.classList.remove('rolling');
   const d=1+Math.floor(Math.random()*6);
-  G.dice=d;showDice(d);vib(25);if(d===6)SFX.six();
+  setCube(d,true);
+  for(let k=0;k<9;k++){SFX.tick();await wait(95);}
+  G.dice=d;vib(25);if(d===6)SFX.six();
   const ci=G.cur,bot=G.players[ci].type==='bot';
   G.sixes=d===6?G.sixes+1:0;
   if(G.sixes===3){updateUI('তিনবার ৬ — চাল বাতিল');await wait(1200);return nextTurn(ci);}
@@ -507,7 +571,7 @@ async function doMove(ci,ti,d){
   const P=G.players[ci];
   if(P.t.every(p=>p===56)){
     G.winners.push(ci);SFX.win();
-    updateUI(NAMES[ci]+' সব গুটি ঘরে তুলেছে!');
+    updateUI(nm(ci)+' সব গুটি ঘরে তুলেছে!');
     await wait(1400);
     if(activeList().filter(c=>!G.winners.includes(c)).length<=1)return endGame();
     return nextTurn(ci);
@@ -526,10 +590,10 @@ async function doMove(ci,ti,d){
 function showOverlay(title,body,btns){
   const o=$('overlay');o.innerHTML='';
   const c=document.createElement('div');c.className='card';
-  c.innerHTML='<h2>'+title+'</h2>'+body;
+  c.innerHTML='<h2>'+X(title)+'</h2>'+X(body);
   const b=document.createElement('div');b.className='btns';
   btns.forEach(x=>{
-    const e=document.createElement('button');e.textContent=x.t;if(x.pri)e.className='pri';
+    const e=document.createElement('button');e.textContent=X(x.t);if(x.pri)e.className='pri';
     e.onclick=x.fn;b.appendChild(e);
   });
   c.appendChild(b);o.appendChild(c);o.classList.remove('hidden');
@@ -555,7 +619,7 @@ function endGame(){
 $('start').onclick=()=>{ac();startGame();};
 $('optSnd').onclick=toggleSnd;
 $('optVib').onclick=toggleVib;
-$('optUpd').onclick=()=>{$('ver').textContent='চেক হচ্ছে…';checkUpdate();};
+$('optUpd').onclick=()=>{$('ver').textContent=X('চেক হচ্ছে…');checkUpdate();};
 $('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human')doRoll().catch(()=>{});};
 function openMenu(){
   showOverlay('মেনু','',[
@@ -584,7 +648,7 @@ async function latestInfo(){
   return {n:parseInt(String(j.tag_name).replace(/\D/g,''),10),url:a&&a.browser_download_url};
 }
 async function checkUpdate(){
-  const note=t=>{$('ver').textContent=t;};
+  const note=t=>{$('ver').textContent=X(t);};
   if(!APP_REPO||!APP_BUILD){note('ডেভেলপমেন্ট সংস্করণ');return;}
   const base='সংস্করণ '+APP_BUILD;
   try{
@@ -610,7 +674,7 @@ function drawHome(){
   [['soloChips',[1,2,3],()=>SOLO,v=>{SOLO=v;}],['frChips',[2,3,4],()=>FRIENDS,v=>{FRIENDS=v;}]].forEach(c=>{
     const box=$(c[0]);box.innerHTML='';
     c[1].forEach(v=>{
-      const b=document.createElement('button');b.textContent=BN[v]+' জন';
+      const b=document.createElement('button');b.textContent=X(BN[v]+' জন');
       if(c[2]()===v)b.className='on';
       b.onclick=()=>{c[3](v);drawHome();};
       box.appendChild(b);
@@ -621,7 +685,7 @@ function buildPanels(){
   [[0,'rowT'],[1,'rowT'],[3,'rowB'],[2,'rowB']].forEach(x=>{
     const ci=x[0],d=document.createElement('div');
     d.className='panel';d.id='p'+ci;d.style.setProperty('--c',HEX[ci]);
-    d.innerHTML='<div class="av">'+pawnSVG(ci)+'</div><div class="pi"><b>'+NAMES[ci]+'<span class="rk"></span></b><span class="pt"></span><div class="dots"><i></i><i></i><i></i><i></i></div></div><div class="dslot"></div>';
+    d.innerHTML='<div class="av">'+pawnSVG(ci)+'</div><div class="pi"><b><span class="nm"></span><span class="rk"></span></b><span class="pt"></span><div class="dots"><i></i><i></i><i></i><i></i></div></div><div class="dslot"></div>';
     $(x[1]).appendChild(d);
   });
 }
@@ -631,10 +695,28 @@ $('goFr').onclick=()=>quick(FR_CFG[FRIENDS]);
 $('goCustom').onclick=()=>{drawSetup();show('custom');};
 $('customBack').onclick=()=>show('home');
 $('sndBtn').onclick=toggleSnd;
-$('optRules').onclick=()=>showOverlay('নিয়ম','<div class="rules">• ৬ পড়লে গুটি বের হয়, আবার চাল পাওয়া যায়।<br>• প্রতিপক্ষের গুটি কাটলে বা নিজের গুটি ঘরে তুললে আবার চাল।<br>• ★ চিহ্নিত ঘরে গুটি কাটা যায় না।<br>• পরপর তিনবার ৬ পড়লে চাল বাতিল।<br>• ঘরে তুলতে ঠিক সংখ্যার চাল লাগে।</div>',[{t:'বুঝেছি',pri:true,fn:closeOverlay}]);
-$('pawns').innerHTML=[0,1,2,3].map(ci=>'<span style="animation-delay:'+(ci*.12)+'s">'+pawnSVG(ci)+'</span>').join('');
+$('optRules').onclick=()=>showOverlay('নিয়ম','<div class="rules">• ৬ পড়লে গুটি বের হয়, আবার চাল পাওয়া যায়।<br>• প্রতিপক্ষের গুটি কাটলে বা নিজের গুটি ঘরে তুললে আবার চাল।<br>• ★ চিহ্নিত ঘরে গুটি কাটা যায় না।<br>• পরপর তিনবার ৬ পড়লে চাল বাতিল।<br>• ঘরে তুলতে ঠিক সংখ্যার চাল লাগে।<br>• প্রতিটি রঙের চার গুটি: রাজা, রানী, মন্ত্রী ও নৌকা।</div>',[{t:'বুঝেছি',pri:true,fn:closeOverlay}]);
+$('pawns').innerHTML=[0,1,2,3].map(ci=>'<span style="animation-delay:'+(ci*.12)+'s">'+pawnSVG(ci,ci)+'</span>').join('');
 
-initDice();buildBoard();buildPanels();drawSetup();drawHome();drawOpts();checkUpdate();
+function buildNames(){
+  const box=$('ng');box.innerHTML='';
+  for(let ci=0;ci<4;ci++){
+    const l=document.createElement('label');l.style.setProperty('--c',HEX[ci]);
+    l.innerHTML='<input id="n'+ci+'" maxlength="12" autocomplete="off">';
+    box.appendChild(l);
+    const inp=l.querySelector('input');inp.value=SET.names[ci]||'';
+    inp.oninput=()=>{SET.names[ci]=inp.value;saveSet();if(G&&G.players)updateUI();};
+  }
+}
+function applyLang(){
+  document.querySelectorAll('.tx').forEach(e=>{if(e.dataset.bn===undefined)e.dataset.bn=e.textContent;e.textContent=X(e.dataset.bn);});
+  for(let ci=0;ci<4;ci++)$('n'+ci).placeholder=X(NAMES[ci]);
+  document.documentElement.lang=SET.lang;
+  drawSetup();drawHome();drawOpts();
+  if(G&&G.players&&G.cur!==undefined)updateUI();
+}
+$('optLang').onclick=()=>{SET.lang=SET.lang==='en'?'bn':'en';saveSet();applyLang();if(!$('upd').classList.contains('hidden'))checkUpdate();};
+initDice();buildBoard();buildPanels();buildNames();applyLang();checkUpdate();
 </script>
 </body>
 </html>
