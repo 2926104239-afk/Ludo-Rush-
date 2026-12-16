@@ -43,6 +43,11 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Set app name
+        run: |
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.appName='Ludo Rush';fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));"
+          cat capacitor.config.json
+
       - name: Create Android project
         run: |
           npx cap add android
@@ -134,7 +139,21 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Ludo build ${{ github.run_number }}
+          name: Ludo Rush build ${{ github.run_number }}
           files: android/app/build/outputs/apk/release/Ludo.apk
           make_latest: true
+
+      - name: Publish version info
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir /tmp/ri && cd /tmp/ri
+          git init -q -b release-info
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          echo '{"build":${{ github.run_number }},"url":"https://github.com/${{ github.repository }}/releases/download/build-${{ github.run_number }}/Ludo.apk"}' > version.json
+          cat version.json
+          git add version.json
+          git commit -q -m "build ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" release-info
           
