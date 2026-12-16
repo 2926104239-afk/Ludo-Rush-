@@ -54,6 +54,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes pulse{50%{opacity:.2}}
 @media (prefers-reduced-motion:reduce){#dice.ready,.ring{animation:none}}
 
+.opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.opts button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 14px;font-size:14px}
+
 /* ---------- update banner ---------- */
 #upd{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;gap:8px;
   padding:calc(env(safe-area-inset-top) + 8px) 10px 8px 14px;background:#2a9d5c;color:#fff;font-size:15px;font-weight:700}
@@ -84,6 +87,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="seats" id="seats"></div>
   <button id="start">খেলা শুরু</button>
   <p class="hint" id="hint"></p>
+  <div class="opts"><button id="optSnd"></button><button id="optVib"></button></div>
   <p class="hint">৬ পড়লে গুটি বের হয় এবং আবার চাল পাওয়া যায়। প্রতিপক্ষের গুটি কাটলে বা গুটি ঘরে তুললে আবার চাল। তারা চিহ্নিত ঘরে গুটি কাটা যায় না।</p>
 </div>
 
@@ -144,6 +148,46 @@ function wait(ms){
   const s=SESSION;
   return new Promise((res,rej)=>setTimeout(()=>SESSION===s?res():rej('stop'),ms));
 }
+
+/* ====== sound & vibration ====== */
+const SET={sound:true,vib:true};
+try{Object.assign(SET,JSON.parse(localStorage.getItem('ludoSet')||'{}'));}catch(e){}
+function saveSet(){try{localStorage.setItem('ludoSet',JSON.stringify(SET));}catch(e){}}
+let AC=null;
+function ac(){
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(AC&&AC.state==='suspended')AC.resume();
+  return AC;
+}
+function tone(f,t0,dur,type,vol,slide){
+  if(!SET.sound)return;
+  const a=ac();if(!a)return;
+  const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();
+  o.type=type||'sine';
+  o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(vol||.15,t);
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(a.destination);
+  o.start(t);o.stop(t+dur+.03);
+}
+function vib(p){if(SET.vib&&navigator.vibrate){try{navigator.vibrate(p);}catch(e){}}}
+const SFX={
+  tick(){tone(260+Math.random()*320,0,.05,'square',.07);},
+  step(){tone(520,0,.06,'triangle',.12);},
+  out(){tone(440,0,.08,'sine',.15);tone(660,.08,.12,'sine',.15);},
+  six(){tone(880,0,.1,'triangle',.16);tone(1175,.1,.16,'triangle',.16);},
+  none(){tone(200,0,.18,'sine',.12);},
+  cut(){tone(520,0,.28,'sawtooth',.13,110);vib([60,40,90]);},
+  home(){[523,659,784,1046].forEach((f,i)=>tone(f,i*.09,.15,'triangle',.15));vib(80);},
+  win(){[523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,i*.12,.2,'triangle',.16));vib([100,60,100,60,220]);}
+};
+function drawOpts(){
+  $('optSnd').textContent=SET.sound?'🔊 সাউন্ড চালু':'🔇 সাউন্ড বন্ধ';
+  $('optVib').textContent=SET.vib?'📳 ভাইব্রেশন চালু':'📴 ভাইব্রেশন বন্ধ';
+}
+function toggleSnd(){SET.sound=!SET.sound;saveSet();drawOpts();if(SET.sound)SFX.out();}
+function toggleVib(){SET.vib=!SET.vib;saveSet();drawOpts();vib(40);}
 
 /* ====== setup screen ====== */
 const TYPES=[['human','মানুষ'],['bot','কম্পিউটার'],['off','বন্ধ']];
@@ -346,15 +390,15 @@ async function doRoll(){
   if(G.phase!=='roll')return;
   G.phase='busy';updateUI();
   const dv=$('dice');dv.classList.add('rolling');
-  for(let k=0;k<8;k++){showDice(1+Math.floor(Math.random()*6));await wait(70);}
+  for(let k=0;k<8;k++){showDice(1+Math.floor(Math.random()*6));SFX.tick();await wait(70);}
   dv.classList.remove('rolling');
   const d=1+Math.floor(Math.random()*6);
-  G.dice=d;showDice(d);
+  G.dice=d;showDice(d);vib(25);if(d===6)SFX.six();
   const ci=G.cur,bot=G.players[ci].type==='bot';
   G.sixes=d===6?G.sixes+1:0;
   if(G.sixes===3){updateUI('তিনবার ৬ — চাল বাতিল');await wait(1200);return nextTurn(ci);}
   const mv=movable(ci,d);
-  if(!mv.length){updateUI('চাল দেওয়ার মতো গুটি নেই');await wait(1000);return nextTurn(ci);}
+  if(!mv.length){SFX.none();updateUI('চাল দেওয়ার মতো গুটি নেই');await wait(1000);return nextTurn(ci);}
   if(mv.length===1||bot){
     let pick=mv[0];
     if(bot)pick=mv.reduce((a,b)=>score(ci,b,d)>score(ci,a,d)?b:a);
@@ -375,8 +419,8 @@ function tokClick(ci,ti){
 
 async function moveToken(ci,ti,d){
   const P=G.players[ci];
-  if(P.t[ti]<0){P.t[ti]=0;render();await wait(280);}
-  else for(let s=0;s<d;s++){P.t[ti]++;render();await wait(170);}
+  if(P.t[ti]<0){P.t[ti]=0;SFX.out();render();await wait(280);}
+  else for(let s=0;s<d;s++){P.t[ti]++;SFX.step();render();await wait(170);}
   let captured=false;
   const p=P.t[ti];
   if(p<=50){
@@ -392,6 +436,7 @@ async function moveToken(ci,ti,d){
     }
   }
   render();
+  if(captured)SFX.cut();else if(p===56)SFX.home();
   return {captured,finished:p===56};
 }
 
@@ -400,7 +445,7 @@ async function doMove(ci,ti,d){
   const res=await moveToken(ci,ti,d);
   const P=G.players[ci];
   if(P.t.every(p=>p===56)){
-    G.winners.push(ci);
+    G.winners.push(ci);SFX.win();
     updateUI(NAMES[ci]+' সব গুটি ঘরে তুলেছে!');
     await wait(1400);
     if(activeList().filter(c=>!G.winners.includes(c)).length<=1)return endGame();
@@ -446,15 +491,21 @@ function endGame(){
 }
 
 /* ====== wiring ====== */
-$('start').onclick=startGame;
+$('start').onclick=()=>{ac();startGame();};
+$('optSnd').onclick=toggleSnd;
+$('optVib').onclick=toggleVib;
 $('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human')doRoll().catch(()=>{});};
-$('menuBtn').onclick=()=>{
+function openMenu(){
   showOverlay('মেনু','',[
     {t:'খেলা চালিয়ে যান',pri:true,fn:closeOverlay},
+    {t:SET.sound?'🔊 সাউন্ড: চালু':'🔇 সাউন্ড: বন্ধ',fn:()=>{SET.sound=!SET.sound;saveSet();drawOpts();if(SET.sound)SFX.out();openMenu();}},
+    {t:SET.vib?'📳 ভাইব্রেশন: চালু':'📴 ভাইব্রেশন: বন্ধ',fn:()=>{SET.vib=!SET.vib;saveSet();drawOpts();vib(40);openMenu();}},
     {t:'নতুন খেলা (একই প্লেয়ার)',fn:startGame},
     {t:'সেটআপে ফিরুন',fn:backToSetup}
   ]);
-};
+}
+$('menuBtn').onclick=openMenu;
+
 /* ====== auto update (filled in by the GitHub build) ====== */
 const APP_BUILD=0;
 const APP_REPO="";
@@ -477,7 +528,7 @@ $('updGo').onclick=()=>{if(updUrl)window.location.href=updUrl;};
 $('updX').onclick=()=>{$('upd').classList.add('hidden');document.documentElement.style.setProperty('--bn','0px');};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('upd').classList.contains('hidden'))checkUpdate();});
 
-initDice();buildBoard();drawSetup();checkUpdate();
+initDice();buildBoard();drawSetup();drawOpts();checkUpdate();
 </script>
 </body>
 </html>
