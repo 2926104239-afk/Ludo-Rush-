@@ -50,6 +50,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 #lvChips{grid-area:lv;margin-top:0}
 #goResume{grid-area:auto;display:block}
+.card{max-height:100%;overflow-y:auto}
+#splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  background:repeating-conic-gradient(from 45deg,#ffffff0a 0 25%,transparent 0 50%) 0 0/84px 84px,radial-gradient(circle,#2467c9,#08214d);transition:opacity .5s}
+#splash.out{opacity:0;pointer-events:none}
+.spawns{display:flex;gap:14px;height:84px}
+.spawns span{width:58px;animation:drop .8s cubic-bezier(.3,1.6,.5,1) both}
+#splash .logo{animation:zoom .8s .4s cubic-bezier(.3,1.6,.5,1) both}
+.sdice{font-size:84px;line-height:1;animation:roll 1.4s .7s ease-out both}
+.dev{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 28px);margin:0;font-size:14px;color:#fff;animation:zoom .6s 1s both}
+@keyframes zoom{from{transform:scale(.3);opacity:0}}
+@keyframes roll{from{transform:translateX(-160px) rotate(-720deg);opacity:0}}
 #toast{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:20px;z-index:40;font-size:14px}
 
 /* custom seats */
@@ -122,6 +133,12 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gdefs"></defs></svg>
 <div id="upd" class="hidden"><button id="updGo" class="tx">🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন</button><button id="updX" aria-label="বন্ধ">✕</button></div>
 
+<div id="splash">
+  <div class="spawns" id="spawns"></div>
+  <h1 class="logo">Ludo Rush</h1>
+  <div class="sdice">⚅</div>
+  <p class="dev">Developer: Sheikh Muhammad Bakir</p>
+</div>
 <div id="home" class="screen">
   <div class="hero">
     <div class="pawns" id="pawns"></div>
@@ -129,13 +146,14 @@ h3.ttl{margin:8px 0 0;font-size:24px}
     <p class="tag tx">বন্ধুদের সাথে আড্ডা জমান</p>
   </div>
   <div class="cards">
+    <section class="card2 names"><h2 class="tx">খেলার ধরন</h2><div class="chips" id="modeChips" style="--c:#1fa05a"></div><p class="hint" id="modeHint"></p></section>
     <button class="go wide tx hidden" id="goResume">▶ খেলা চালিয়ে যান</button>
     <section class="card2" style="--c:#e5383b"><h2 class="tx">কম্পিউটারের সাথে</h2><p class="tx">আপনি একা, বিপক্ষে কম্পিউটার</p><div class="chips" id="soloChips"></div><div class="chips" id="lvChips"></div><button class="go tx" id="goSolo">খেলুন</button></section>
     <section class="card2" style="--c:#2d6fe3"><h2 class="tx">বন্ধুদের সাথে</h2><p class="tx">একই ফোনে পালা করে</p><div class="chips" id="frChips"></div><button class="go tx" id="goFr">খেলুন</button></section>
     <section class="card2 names"><h2 class="tx">খেলোয়াড়ের নাম</h2><div class="ng" id="ng"></div></section>
     <button class="link tx" id="goCustom">⚙ নিজের মতো সাজান</button>
   </div>
-  <div class="opts"><button id="optSnd"></button><button id="optVib"></button><button id="optLang"></button><button id="optRules" class="tx">📖 নিয়ম</button><button id="optUpd" class="tx">🔄 আপডেট চেক</button></div>
+  <div class="opts"><button id="optMus"></button><button id="optSnd"></button><button id="optVib"></button><button id="optLang"></button><button id="optRules" class="tx">📖 নিয়ম</button><button id="optShop"></button><button id="optStat" class="tx">📊 পরিসংখ্যান</button><button id="optUpd" class="tx">🔄 আপডেট চেক</button></div>
   <p class="hint" id="ver"></p>
 </div>
 
@@ -216,7 +234,7 @@ function wait(ms){
 }
 
 /* ====== sound & vibration ====== */
-const SET={sound:true,vib:true,lang:'bn',level:'med',names:['','','','']};
+const SET={mode:'classic',music:true,sound:true,vib:true,lang:'bn',level:'med',names:['','','','']};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('ludoSet')||'{}'));}catch(e){}
 if(!Array.isArray(SET.names)||SET.names.length!==4)SET.names=['','','',''];
 const FR=[
@@ -224,7 +242,10 @@ const FR=[
 ['বন্ধুদের সাথে','With Friends'],['একই ফোনে পালা করে','Pass & play on one phone'],['আবার খেলুন','Play again'],['খেলুন','Play'],
 ['নিজের মতো সাজান','Custom setup'],['খেলোয়াড়ের নাম','Player names'],['প্রতিটি রঙে কে খেলবে বেছে নিন','Choose who plays each colour'],
 ['খেলা শুরু','Start game'],['ফিরে যান','Back'],['কমপক্ষে ২ জন প্লেয়ার লাগবে','At least 2 players needed'],
-['কম্পিউটার','Computer'],['মানুষ','Human'],['বন্ধ','Off'],['চালু','On'],['সাউন্ড','Sound'],['ভাইব্রেশন','Vibration'],
+['কম্পিউটার','Computer'],['মানুষ','Human'],['বন্ধ','Off'],['চালু','On'],['সাউন্ড','Sound'],['মিউজিক','Music'],['খেলার ধরন','Game mode'],['টিম আপ','Team Up'],['কুইক','Quick'],
+['চার গুটিই আগে ঘরে তুলুন','Get all four pieces home first'],['সামনাসামনি দুই রঙ এক দল। দলের আট গুটি ঘরে তুললে জয়','Opposite colours are partners. Get all eight team pieces home'],
+['একটি গুটি বাইরে থেকে শুরু। আগে ২টি গুটি ঘরে তুললে জয়','One piece starts outside. First to get 2 home wins'],['টিম আপে ৪ জনই লাগবে','Team Up needs all 4 players'],
+['বিজয়ী দল','Winning team'],['দল ১','Team 1'],['দল ২','Team 2'],['দোকান','Shop'],['দৈনিক পুরস্কার নিন','Claim daily reward'],['কাল আবার আসুন','Come back tomorrow'],['যথেষ্ট কয়েন নেই','Not enough coins'],['কয়েন','Coins'],['ব্যবহার করুন','Use'],['চলছে','In use'],['ক্লাসিক','Classic'],['বেগুনি রাত','Purple Night'],['সবুজ বন','Green Forest'],['রাজকীয় লাল','Royal Red'],['বন্ধ করুন','Close'],['পরিসংখ্যান','Statistics'],['রিসেট','Reset'],['জয়','Wins'],['হার','Losses'],['ভাইব্রেশন','Vibration'],
 ['নিয়ম','Rules'],['আপডেট চেক হয়নি','Update check failed'],['আপডেট চেক','Check update'],['বুঝেছি','Got it'],
 ['৬ পড়লে গুটি বের হয়, আবার চাল পাওয়া যায়।','Roll a 6 to bring a piece out and roll again.'],
 ['প্রতিপক্ষের গুটি কাটলে বা নিজের গুটি ঘরে তুললে আবার চাল।','Capture a piece or get one home to roll again.'],
@@ -242,6 +263,9 @@ const FR=[
 ].sort((a,b)=>b[0].length-a[0].length);
 const X=s=>{s=String(s);if(SET.lang!=='en')return s;FR.forEach(p=>{s=s.split(p[0]).join(p[1]);});return s;};
 const nm=ci=>(SET.names[ci]||'').trim()||X(NAMES[ci]);
+/* player names are filled in after translation, so they are never translated */
+const fill=s=>s.replace(/\{n([0-3])\}/g,(m,i)=>nm(+i).replace(/&/g,'&amp;').replace(/</g,'&lt;'));
+const fillText=s=>s.replace(/\{n([0-3])\}/g,(m,i)=>nm(+i));
 function saveSet(){try{localStorage.setItem('ludoSet',JSON.stringify(SET));}catch(e){}}
 let AC=null;
 function ac(){
@@ -273,7 +297,65 @@ const SFX={
   home(){[523,659,784,1046].forEach((f,i)=>tone(f,i*.09,.15,'triangle',.15));vib(80);},
   win(){[523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,i*.12,.2,'triangle',.16));vib([100,60,100,60,220]);}
 };
+/* background music: generated in code, no audio file */
+const TUNE=[262,330,392,330,440,392,330,294, 262,330,392,523,440,392,294,330];
+let beat=0;
+function musNote(f,dur,vol){
+  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(.001,t);
+  g.gain.linearRampToValueAtTime(vol,t+.03);
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(AC.destination);
+  o.start(t);o.stop(t+dur+.03);
+}
+setInterval(()=>{
+  if(!SET.music||document.hidden||!AC||AC.state!=='running')return;
+  musNote(TUNE[beat%16],.34,.035);
+  if(beat%4===0)musNote(beat%16<8?131:175,1.2,.04);
+  beat++;
+},360);
+document.addEventListener('pointerdown',ac);
+function musLabel(){return SET.music?'🎵 মিউজিক চালু':'🎵 মিউজিক বন্ধ';}
+function toggleMus(){SET.music=!SET.music;saveSet();drawOpts();ac();}
+/* coins, daily reward, themes */
+const THEMES=[
+  {id:'classic',name:'ক্লাসিক',cost:0,v:['#0c1b22','#14303a','#27535f','#0f2831']},
+  {id:'night',name:'বেগুনি রাত',cost:100,v:['#161028','#2a2048','#4b3b7a','#241a42']},
+  {id:'forest',name:'সবুজ বন',cost:150,v:['#0d1f14','#173a25','#2e6b45','#123020']},
+  {id:'royal',name:'রাজকীয় লাল',cost:200,v:['#240d12','#43161f','#7a2c3a','#3a111a']}
+];
+let WAL={coins:0,day:'',own:['classic'],theme:'classic'};
+try{Object.assign(WAL,JSON.parse(localStorage.getItem('ludoWallet')||'{}'));}catch(e){}
+function saveWal(){try{localStorage.setItem('ludoWallet',JSON.stringify(WAL));}catch(e){}}
+const today=()=>new Date().toDateString();
+function applyTheme(){
+  const t=THEMES.find(x=>x.id===WAL.theme)||THEMES[0];
+  ['--bg','--pn','--ln','--fr'].forEach((k,i)=>document.documentElement.style.setProperty(k,t.v[i]));
+}
+function showShop(){
+  const got=WAL.day===today();
+  const btns=[{t:got?'✓ কাল আবার আসুন':'🎁 দৈনিক পুরস্কার নিন (+50)',pri:!got,fn:()=>{
+    if(WAL.day===today())return;
+    WAL.day=today();WAL.coins+=50;saveWal();SFX.home();drawOpts();showShop();
+  }}];
+  THEMES.forEach(t=>{
+    const own=WAL.own.includes(t.id);
+    btns.push({t:t.name+' · '+(WAL.theme===t.id?'✓ চলছে':own?'ব্যবহার করুন':'🪙 '+t.cost),fn:()=>{
+      if(!WAL.own.includes(t.id)){
+        if(WAL.coins<t.cost){toast('যথেষ্ট কয়েন নেই');return;}
+        WAL.coins-=t.cost;WAL.own.push(t.id);
+      }
+      WAL.theme=t.id;saveWal();applyTheme();drawOpts();showShop();
+    }});
+  });
+  btns.push({t:'বন্ধ করুন',fn:closeOverlay});
+  showOverlay('দোকান','<div class="rules">🪙 কয়েন: '+WAL.coins+'</div>',btns);
+}
+
 function drawOpts(){
+  $('optShop').textContent=X('🪙 '+WAL.coins+' · দোকান');
+  $('optMus').textContent=X(musLabel());
   $('optSnd').textContent=X(SET.sound?'🔊 সাউন্ড চালু':'🔇 সাউন্ড বন্ধ');
   $('optVib').textContent=X(SET.vib?'📳 ভাইব্রেশন চালু':'📴 ভাইব্রেশন বন্ধ');
   $('optLang').textContent='🌐 '+(SET.lang==='en'?'বাংলা':'English');
@@ -299,8 +381,9 @@ function drawSetup(){
     row.appendChild(seg);box.appendChild(row);
   });
   const active=CFG.filter(t=>t!=='off').length;
-  $('start').disabled=active<2;
-  $('hint').textContent=active<2?X('কমপক্ষে ২ জন প্লেয়ার লাগবে'):'';
+  const need=SET.mode==='team'?4:2;
+  $('start').disabled=active<need;
+  $('hint').textContent=active<need?X(need===4?'টিম আপে ৪ জনই লাগবে':'কমপক্ষে ২ জন প্লেয়ার লাগবে'):'';
 }
 
 /* ====== board ====== */
@@ -334,7 +417,7 @@ function buildBoard(){
   });
   const cg=el('linearGradient',{id:'cg',x1:0,y1:0,x2:1,y2:1},defs);
   el('stop',{offset:0,'stop-color':'#ffffff'},cg);el('stop',{offset:1,'stop-color':'#efe5cd'},cg);
-  el('rect',{x:-.7,y:-.7,width:16.4,height:16.4,rx:1,fill:'#0f2831'},svg);
+  el('rect',{x:-.7,y:-.7,width:16.4,height:16.4,rx:1,style:'fill:var(--fr,#0f2831)'},svg);
   el('rect',{x:-.3,y:-.3,width:15.6,height:15.6,rx:.5,fill:'none',stroke:'#f7b801','stroke-width':.07},svg);
   for(let t=.3,k=0;t<15;t+=.6,k++){
     [[t,-.5],[t,15.5],[-.5,t],[15.5,t]].forEach(p=>el('circle',{cx:p[0],cy:p[1],r:.11,fill:HEX[k%4]},svg));
@@ -438,8 +521,20 @@ function setCube(v,spin){
 function showDice(v){setCube(v,false);}
 
 /* ====== game logic ====== */
+const MODES=[['classic','ক্লাসিক','চার গুটিই আগে ঘরে তুলুন'],['team','টিম আপ','সামনাসামনি দুই রঙ এক দল। দলের আট গুটি ঘরে তুললে জয়'],['quick','কুইক','একটি গুটি বাইরে থেকে শুরু। আগে ২টি গুটি ঘরে তুললে জয়']];
+const mate=(a,b)=>G.mode==='team'&&(a+2)%4===b;
+const done=ci=>G.players[ci].t.filter(p=>p===56).length>=(G.mode==='quick'?2:4);
+function drawModes(){
+  const box=$('modeChips');box.innerHTML='';
+  MODES.forEach(([id,label,hint])=>{
+    const b=document.createElement('button');b.textContent=X(label);
+    if(SET.mode===id){b.className='on';$('modeHint').textContent=X(hint);}
+    b.onclick=()=>{SET.mode=id;saveSet();drawHome();drawSetup();};
+    box.appendChild(b);
+  });
+}
 function activeList(){return [0,1,2,3].filter(c=>G.players[c].type!=='off');}
-function who(ci){return nm(ci)+(G.players[ci].type==='bot'?' (কম্পিউটার)':'');}
+function who(ci){return '{n'+ci+'}'+(G.players[ci].type==='bot'?' (কম্পিউটার)':'');}
 
 function movable(ci,d){
   const t=G.players[ci].t,res=[],seen=new Set();
@@ -451,7 +546,7 @@ function movable(ci,d){
 }
 function enemyAt(ci,idx){
   for(let cj=0;cj<4;cj++){
-    if(cj===ci||G.players[cj].type==='off')continue;
+    if(cj===ci||mate(ci,cj)||G.players[cj].type==='off')continue;
     if(G.players[cj].t.some(q=>q>=0&&q<=50&&(START[cj]+q)%52===idx))return true;
   }
   return false;
@@ -460,7 +555,7 @@ function danger(ci,p){
   const idx=(START[ci]+p)%52;
   if(SAFE.has(idx))return false;
   for(let cj=0;cj<4;cj++){
-    if(cj===ci||G.players[cj].type==='off')continue;
+    if(cj===ci||mate(ci,cj)||G.players[cj].type==='off')continue;
     for(const q of G.players[cj].t){
       if(q<0||q>50)continue;
       const dist=(idx-(START[cj]+q)%52+52)%52;
@@ -494,7 +589,7 @@ function score(ci,ti,d){
 
 function startGame(){
   SESSION++;
-  G={players:CFG.map(t=>({type:t,t:[-1,-1,-1,-1]})),cur:0,dice:0,phase:'busy',sixes:0,winners:[],movable:[],lvl:SET.level||'med'};
+  G={mode:SET.mode||'classic',players:CFG.map(t=>({type:t,t:[SET.mode==='quick'&&t!=='off'?0:-1,-1,-1,-1]})),cur:0,dice:0,phase:'busy',sixes:0,winners:[],movable:[],lvl:SET.level||'med'};
   show('game');
   closeOverlay();
   showDice(0);
@@ -508,7 +603,7 @@ function updateUI(msg){
     const P=G.players[k],pn=$('p'+k);
     pn.style.visibility=P.type==='off'?'hidden':'visible';
     pn.classList.toggle('on',k===ci&&G.phase!=='over');
-    pn.querySelector('.pt').textContent=X(P.type==='bot'?'কম্পিউটার':'মানুষ');pn.querySelector('.nm').textContent=nm(k);
+    pn.querySelector('.pt').textContent=X((P.type==='bot'?'কম্পিউটার':'মানুষ')+(G.mode==='team'?' · '+(k%2?'দল ২':'দল ১'):''));pn.querySelector('.nm').textContent=nm(k);
     pn.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('f',P.t[i]===56));
     const w=G.winners.indexOf(k);
     pn.querySelector('.rk').textContent=w>=0?' '+['🥇','🥈','🥉','🏅'][w]:'';
@@ -519,18 +614,19 @@ function updateUI(msg){
   $('dice').style.setProperty('--c',HEX[ci]);
   $('dice').disabled=!(G.phase==='roll'&&human);
   $('dice').classList.toggle('ready',G.phase==='roll'&&human);
-  if(msg!==undefined)$('msg').textContent=X(msg);
-  else if(G.phase==='roll')$('msg').textContent=X(human?nm(ci)+' — ডাইসে ট্যাপ করুন':nm(ci)+' (কম্পিউটার) ভাবছে…');
+  if(msg!==undefined)$('msg').textContent=fillText(X(msg));
+  else if(G.phase==='roll')$('msg').textContent=fillText(X(human?'{n'+ci+'} — ডাইসে ট্যাপ করুন':'{n'+ci+'} (কম্পিউটার) ভাবছে…'));
 }
 
-function saveGame(){try{localStorage.setItem('ludoSave',JSON.stringify({players:G.players.map(p=>({type:p.type,t:p.t})),cur:G.cur,winners:G.winners,lvl:G.lvl}));}catch(e){}}
+function saveGame(){try{localStorage.setItem('ludoSave',JSON.stringify({mode:G.mode,players:G.players.map(p=>({type:p.type,t:p.t})),cur:G.cur,winners:G.winners,lvl:G.lvl}));}catch(e){}}
 function hasSave(){try{return !!localStorage.getItem('ludoSave');}catch(e){return false;}}
 function clearSave(){try{localStorage.removeItem('ludoSave');}catch(e){}}
 function resumeGame(){
   let d=null;try{d=JSON.parse(localStorage.getItem('ludoSave'));}catch(e){}
   if(!d||!d.players)return;
   SESSION++;
-  G={players:d.players.map(p=>({type:p.type,t:p.t.slice()})),cur:d.cur,dice:0,phase:'roll',sixes:0,winners:d.winners||[],movable:[],lvl:d.lvl||'med'};
+  SET.mode=d.mode||'classic';saveSet();
+  G={mode:SET.mode,players:d.players.map(p=>({type:p.type,t:p.t.slice()})),cur:d.cur,dice:0,phase:'roll',sixes:0,winners:d.winners||[],movable:[],lvl:d.lvl||'med'};
   CFG=G.players.map(p=>p.type);
   show('game');closeOverlay();showDice(1);render();updateUI();
   if(G.players[G.cur].type==='bot')botTurn();
@@ -577,26 +673,55 @@ function tokClick(ci,ti){
   doMove(ci,rep,G.dice).catch(()=>{});
 }
 
+const calm=()=>window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+function burst(ci,p,i){
+  if(calm())return;
+  const [x,y]=tokenXY(ci,p,i);
+  const g=el('g',{'pointer-events':'none'},$('board'));
+  for(let k=0;k<12;k++){
+    const a=k*Math.PI/6;
+    const c=el('circle',{cx:x,cy:y,r:.18,fill:k%2?'#f7b801':HEX[ci]},g);
+    c.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+Math.cos(a)*1.4+'px,'+Math.sin(a)*1.4+'px)',opacity:0}],{duration:500,easing:'ease-out',fill:'forwards'});
+  }
+  setTimeout(()=>g.remove(),550);
+}
+function confetti(){
+  if(calm())return;
+  for(let k=0;k<90;k++){
+    const e=document.createElement('i');
+    e.style.cssText='position:fixed;top:-14px;width:8px;height:13px;z-index:50;pointer-events:none;left:'+Math.random()*100+'vw;background:'+HEX[k%4];
+    document.body.appendChild(e);
+    e.animate([{transform:'translate(0,0) rotate(0deg)'},{transform:'translate('+(Math.random()*120-60)+'px,105vh) rotate('+(360+Math.random()*720)+'deg)'}],
+      {duration:1600+Math.random()*1200,delay:Math.random()*500,easing:'ease-in',fill:'forwards'}).onfinish=()=>e.remove();
+  }
+}
+
 async function moveToken(ci,ti,d){
   const P=G.players[ci];
   if(P.t[ti]<0){P.t[ti]=0;SFX.out();render();await wait(280);}
   else for(let s=0;s<d;s++){P.t[ti]++;G.last=ci+':'+ti;SFX.step();render();await wait(170);}
-  let captured=false;
+  let captured=false;const hit=[];
   const p=P.t[ti];
   if(p<=50){
     const idx=(START[ci]+p)%52;
     if(!SAFE.has(idx)){
       for(let cj=0;cj<4;cj++){
-        if(cj===ci||G.players[cj].type==='off')continue;
+        if(cj===ci||mate(ci,cj)||G.players[cj].type==='off')continue;
         const T=G.players[cj].t;
         for(let k=0;k<4;k++){
-          if(T[k]>=0&&T[k]<=50&&(START[cj]+T[k])%52===idx){T[k]=-1;captured=true;}
+          if(T[k]>=0&&T[k]<=50&&(START[cj]+T[k])%52===idx){hit.push([T,k]);captured=true;}
         }
       }
     }
   }
   G.last='';render();
-  if(captured)SFX.cut();else if(p===56)SFX.home();
+  if(captured){
+    SFX.cut();burst(ci,p,ti);
+    while(hit.some(([T,k])=>T[k]>=0)){
+      hit.forEach(([T,k])=>{if(T[k]>=0)T[k]--;});
+      render();await wait(35);
+    }
+  }else if(p===56)SFX.home();
   return {captured,finished:p===56};
 }
 
@@ -604,11 +729,13 @@ async function doMove(ci,ti,d){
   G.phase='busy';G.movable=[];updateUI('');render();
   const res=await moveToken(ci,ti,d);
   const P=G.players[ci];
-  if(P.t.every(p=>p===56)){
-    G.winners.push(ci);SFX.win();
-    updateUI(nm(ci)+' সব গুটি ঘরে তুলেছে!');
+  if(done(ci)){
+    G.winners.push(ci);if(G.winners.length===1&&G.mode!=='team')recordStat(ci);SFX.win();confetti();
+    updateUI('{n'+ci+'} সব গুটি ঘরে তুলেছে!');
     await wait(1400);
-    if(activeList().filter(c=>!G.winners.includes(c)).length<=1)return endGame();
+    if(G.mode==='quick')return endGame();
+    if(G.mode==='team'){if(G.winners.includes((ci+2)%4)){recordStat(ci);return endGame();}}
+    else if(activeList().filter(c=>!G.winners.includes(c)).length<=1)return endGame();
     return nextTurn(ci);
   }
   if(d===6||res.captured||res.finished){
@@ -621,11 +748,35 @@ async function doMove(ci,ti,d){
   nextTurn(ci);
 }
 
+/* ====== statistics (one human vs computer) ====== */
+function loadStats(){try{return JSON.parse(localStorage.getItem('ludoStats'))||{};}catch(e){return {};}}
+function recordStat(winner){
+  const humans=activeList().filter(c=>G.players[c].type==='human');
+  if(humans.length!==1||activeList().length<2)return;
+  const st=loadStats(),lv=G.lvl||'med';
+  st[lv]=st[lv]||{w:0,l:0};
+  const won=winner===humans[0]||mate(winner,humans[0]);
+  st[lv][won?'w':'l']++;
+  if(won){WAL.coins+={easy:20,med:40,hard:60}[lv]||40;saveWal();drawOpts();}
+  try{localStorage.setItem('ludoStats',JSON.stringify(st));}catch(e){}
+}
+function showStats(){
+  const st=loadStats();
+  const rows=[['easy','সহজ'],['med','মাঝারি'],['hard','কঠিন']].map(([k,n])=>{
+    const v=st[k]||{w:0,l:0};
+    return '<b>'+n+'</b>: জয় '+v.w+' · হার '+v.l;
+  }).join('<br>');
+  showOverlay('পরিসংখ্যান','<div class="rules">'+rows+'<br>কম্পিউটারের সাথে</div>',[
+    {t:'বুঝেছি',pri:true,fn:closeOverlay},
+    {t:'রিসেট',fn:()=>{try{localStorage.removeItem('ludoStats');}catch(e){}showStats();}}
+  ]);
+}
+
 /* ====== overlay / end ====== */
 function showOverlay(title,body,btns){
   const o=$('overlay');o.innerHTML='';
   const c=document.createElement('div');c.className='card';
-  c.innerHTML='<h2>'+X(title)+'</h2>'+X(body);
+  c.innerHTML='<h2>'+X(title)+'</h2>'+fill(X(body));
   const b=document.createElement('div');b.className='btns';
   btns.forEach(x=>{
     const e=document.createElement('button');e.textContent=X(x.t);if(x.pri)e.className='pri';
@@ -641,10 +792,17 @@ function backToSetup(){
 function endGame(){
   G.phase='over';clearSave();
   const left=activeList().filter(c=>!G.winners.includes(c));
-  const order=G.winners.concat(left);
+  const sum=c=>G.players[c].t.reduce((a,p)=>a+p+1,0);
+  if(G.mode==='quick')left.sort((a,b)=>sum(b)-sum(a));
+  let order=G.winners.concat(left);
   const medal=['১ম','২য়','৩য়','৪র্থ'];
   const rows=order.map((c,k)=>'<div style="--c:'+HEX[c]+'"><i></i><span>'+medal[k]+' — '+who(c)+'</span></div>').join('');
-  showOverlay('খেলা শেষ','<div class="rank">'+rows+'</div>',[
+  let body='<div class="rank">'+rows+'</div>';
+  if(G.mode==='team'){
+    const last=G.winners[G.winners.length-1],team=[last%2,last%2+2];
+    body='<div class="rank">'+team.map(c=>'<div style="--c:'+HEX[c]+'"><i></i><span>'+who(c)+'</span></div>').join('')+'</div>';
+  }
+  showOverlay(G.mode==='team'?'বিজয়ী দল':'খেলা শেষ',body,[
     {t:'আবার খেলুন',pri:true,fn:startGame},
     {t:'সেটআপে ফিরুন',fn:backToSetup}
   ]);
@@ -653,12 +811,16 @@ function endGame(){
 /* ====== wiring ====== */
 $('start').onclick=()=>{ac();startGame();};
 $('optSnd').onclick=toggleSnd;
+$('optMus').onclick=toggleMus;
+$('optStat').onclick=showStats;
+$('optShop').onclick=showShop;
 $('optVib').onclick=toggleVib;
 $('optUpd').onclick=()=>{$('ver').textContent=X('চেক হচ্ছে…');checkUpdate();};
 $('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human')doRoll().catch(()=>{});};
 function openMenu(){
   showOverlay('মেনু','',[
     {t:'খেলা চালিয়ে যান',pri:true,fn:closeOverlay},
+    {t:musLabel(),fn:()=>{toggleMus();openMenu();}},
     {t:SET.sound?'🔊 সাউন্ড: চালু':'🔇 সাউন্ড: বন্ধ',fn:()=>{SET.sound=!SET.sound;saveSet();drawOpts();if(SET.sound)SFX.out();openMenu();}},
     {t:SET.vib?'📳 ভাইব্রেশন: চালু':'📴 ভাইব্রেশন: বন্ধ',fn:()=>{SET.vib=!SET.vib;saveSet();drawOpts();vib(40);openMenu();}},
     {t:'নতুন খেলা (একই প্লেয়ার)',fn:startGame},
@@ -741,12 +903,13 @@ function drawLevels(){
   });
 }
 function drawHome(){
-  drawLevels();$('goResume').classList.toggle('hidden',!hasSave());
+  drawModes();drawLevels();$('goResume').classList.toggle('hidden',!hasSave());
   [['soloChips',[1,2,3],()=>SOLO,v=>{SOLO=v;}],['frChips',[2,3,4],()=>FRIENDS,v=>{FRIENDS=v;}]].forEach(c=>{
     const box=$(c[0]);box.innerHTML='';
     c[1].forEach(v=>{
       const b=document.createElement('button');b.textContent=X(BN[v]+' জন');
-      if(c[2]()===v)b.className='on';
+      if((SET.mode==='team'?(c[0]==='soloChips'?3:4):c[2]())===v)b.className='on';
+      b.disabled=SET.mode==='team'&&v!==(c[0]==='soloChips'?3:4);if(b.disabled)b.style.opacity=.35;
       b.onclick=()=>{c[3](v);drawHome();};
       box.appendChild(b);
     });
@@ -762,8 +925,8 @@ function buildPanels(){
 }
 const quick=c=>{CFG=c.slice();ac();startGame();};
 $('goResume').onclick=resumeGame;
-$('goSolo').onclick=()=>quick(SOLO_CFG[SOLO]);
-$('goFr').onclick=()=>quick(FR_CFG[FRIENDS]);
+$('goSolo').onclick=()=>quick(SOLO_CFG[SET.mode==='team'?3:SOLO]);
+$('goFr').onclick=()=>quick(FR_CFG[SET.mode==='team'?4:FRIENDS]);
 $('goCustom').onclick=()=>{drawSetup();show('custom');};
 $('customBack').onclick=()=>show('home');
 $('sndBtn').onclick=toggleSnd;
@@ -788,7 +951,10 @@ function applyLang(){
   if(G&&G.players&&G.cur!==undefined)updateUI();
 }
 $('optLang').onclick=()=>{SET.lang=SET.lang==='en'?'bn':'en';saveSet();applyLang();if(!$('upd').classList.contains('hidden'))checkUpdate();};
-initDice();buildBoard();buildPanels();buildNames();applyLang();checkUpdate();
+applyTheme();initDice();buildBoard();
+$('spawns').innerHTML=[0,1,2,3].map(ci=>'<span style="animation-delay:'+(ci*.15)+'s">'+pawnSVG(ci,ci)+'</span>').join('');
+const endSplash=()=>{$('splash').classList.add('out');setTimeout(()=>$('splash').classList.add('hidden'),500);};
+setTimeout(endSplash,2600);$('splash').onclick=endSplash;buildPanels();buildNames();applyLang();checkUpdate();
 </script>
 </body>
 </html>
