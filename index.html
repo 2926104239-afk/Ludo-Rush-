@@ -78,6 +78,14 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 .stage{width:var(--bw);display:flex;flex-direction:column;gap:7px;align-items:stretch}
 .bar{display:flex;align-items:center;justify-content:space-between}
 .ib{width:40px;height:38px;border-radius:11px;border:1px solid var(--ln);background:var(--pn);font-size:17px}
+.ttl{display:flex;flex-direction:column;align-items:center}
+.by{display:flex;align-items:center;justify-content:center;margin-top:7px;font-size:11px;font-weight:500;font-style:italic;font-family:Georgia,'Times New Roman',serif;letter-spacing:1px;color:#aeb8c2;text-shadow:1px 1px 0 #2a3138,2px 2px 2px rgba(0,0,0,.5);opacity:.95;pointer-events:none;user-select:none}
+.by span{display:inline-flex;align-items:baseline;gap:6px}
+.by b{position:relative;display:inline-block;font-style:normal;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:5px;line-height:1.1}
+.by b .e{position:absolute;left:0;top:0;color:#3d4852;text-shadow:1px 1px 0 #36404a,2px 2px 0 #2f3841,3px 3px 0 #28303a,4px 4px 0 #222a32,5px 6px 6px rgba(0,0,0,.65)}
+.by b .f{position:relative;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) 100% 0/250% 100% no-repeat,linear-gradient(180deg,#ffffff 0%,#eef2f6 20%,#a3aeb9 42%,#4a5560 50%,#cfd7de 53%,#ffffff 72%,#9fa9b4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:glint 4.5s ease-in-out infinite}
+@keyframes glint{0%,55%{background-position:100% 0,0 0}100%{background-position:0% 0,0 0}}
+@media (prefers-reduced-motion:reduce){.by b .f{animation:none}}
 .mini{font-weight:900;font-size:21px;text-shadow:1px 1px 0 var(--r),2px 2px 0 var(--y),3px 3px 0 var(--g),4px 4px 0 var(--b)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .panel{display:grid;grid-template-columns:34px 1fr 54px;gap:6px;align-items:center;padding:6px;border-radius:14px;
@@ -140,6 +148,8 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 .card h2{margin:0;font-size:22px}
 .rules{line-height:1.9;font-size:15px;color:var(--mu)}
 .rank{display:flex;flex-direction:column;gap:8px}
+.made{margin-top:14px;text-align:center;font-size:13px;opacity:.7;letter-spacing:.5px}
+.made b{letter-spacing:2px}
 .rank div{display:flex;align-items:center;gap:10px;font-size:17px}
 .rank i{width:16px;height:16px;border-radius:50%;background:var(--c)}
 .card .btns{display:flex;flex-direction:column;gap:8px}
@@ -161,6 +171,7 @@ h3.ttl{margin:8px 0 0;font-size:24px}
   <div class="hero">
     <div class="pawns" id="pawns"></div>
     <h1 class="logo">Ludo Rush</h1>
+    <div class="by"><span>by <b><i class="e" aria-hidden="true">BAKIR</i><i class="f">BAKIR</i></b></span></div>
     <p class="tag tx">বন্ধুদের সাথে আড্ডা জমান</p>
   </div>
   <div class="cards">
@@ -173,6 +184,7 @@ h3.ttl{margin:8px 0 0;font-size:24px}
   </div>
   <div class="opts"><button id="optShop"></button><button id="optD3"></button><button id="optMus"></button><button id="optSnd"></button><button id="optVib"></button><button id="optLang"></button><button id="optRules" class="tx">📖 নিয়ম</button><button id="optTheme"></button><button id="optStat" class="tx">📊 পরিসংখ্যান</button><button id="optUpd" class="tx">🔄 আপডেট চেক</button></div>
   <p class="hint" id="ver"></p>
+  <p class="hint made">Made by <b>BAKIR</b></p>
 </div>
 
 <div id="custom" class="screen hidden">
@@ -186,7 +198,7 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 
 <div id="game" class="screen hidden">
   <div class="stage">
-    <div class="bar"><button class="ib" id="menuBtn" aria-label="মেনু">☰</button><div class="mini">Ludo Rush</div><button class="ib" id="sndBtn" aria-label="সাউন্ড">🔊</button></div>
+    <div class="bar"><button class="ib" id="menuBtn" aria-label="মেনু">☰</button><div class="ttl"><div class="mini">Ludo Rush</div><div class="by"><span>by <b><i class="e" aria-hidden="true">BAKIR</i><i class="f">BAKIR</i></b></span></div></div><button class="ib" id="sndBtn" aria-label="সাউন্ড">🔊</button></div>
     <div class="row" id="rowT"></div>
     <div id="bw"><canvas id="board"></canvas><div id="turn"></div><div id="tokens"></div></div>
     <div class="row" id="rowB"></div>
@@ -932,6 +944,7 @@ function endGame(){
     const last=G.winners[G.winners.length-1],team=[last%2,last%2+2];
     body='<div class="rank">'+team.map(c=>'<div style="--c:'+HEX[c]+'"><i></i><span>'+who(c)+'</span></div>').join('')+'</div>';
   }
+  body+='<div class="made">Made by <b>BAKIR</b></div>';
   showOverlay(G.mode==='team'?'বিজয়ী দল':'খেলা শেষ',body,[
     {t:'আবার খেলুন',pri:true,fn:startGame},
     {t:'সেটআপে ফিরুন',fn:backToSetup}
@@ -949,6 +962,9 @@ $('optShop').onclick=showShop;
 $('optD3').onclick=()=>{SET.d3=!SET.d3;saveSet();drawOpts();paintTokens();};
 $('optUpd').onclick=()=>{$('ver').textContent=X('চেক হচ্ছে…');checkUpdate();};
 $('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human')doRoll().catch(()=>{});};
+function showAbout(back){
+  showOverlay('সম্পর্কে','<div class="rules" style="text-align:center">🎲 Ludo Rush<br><br>ডেভেলপার: <b>BAKIR</b></div>',[{t:'বন্ধ করুন',pri:true,fn:back||closeOverlay}]);
+}
 function openMenu(){
   showOverlay('মেনু','',[
     {t:'খেলা চালিয়ে যান',pri:true,fn:closeOverlay},
@@ -956,6 +972,7 @@ function openMenu(){
     {t:SET.sound?'🔊 সাউন্ড: চালু':'🔇 সাউন্ড: বন্ধ',fn:()=>{SET.sound=!SET.sound;saveSet();drawOpts();if(SET.sound)SFX.out();openMenu();}},
     {t:SET.vib?'📳 ভাইব্রেশন: চালু':'📴 ভাইব্রেশন: বন্ধ',fn:()=>{SET.vib=!SET.vib;saveSet();drawOpts();vib(40);openMenu();}},
     {t:'🎨 থিম',fn:()=>showThemes(openMenu)},
+    {t:'ℹ️ সম্পর্কে (Developer: BAKIR)',fn:()=>showAbout(openMenu)},
     {t:'নতুন খেলা (একই প্লেয়ার)',fn:startGame},
     {t:'সেটআপে ফিরুন',fn:backToSetup}
   ]);
