@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tag{margin:12px 0 0;color:var(--mu);font-size:15px}
 .cards{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
 .card2{background:var(--pn);border:1px solid var(--ln);border-top:6px solid var(--c);border-radius:16px;padding:14px;
-  display:grid;grid-template-columns:1fr auto;grid-template-areas:"t go" "p go" "ch go";gap:4px 12px;align-items:center}
+  display:grid;grid-template-columns:1fr auto;grid-template-areas:"t go" "p go" "ch go" "lv go";gap:4px 12px;align-items:center}
 .card2 h2{grid-area:t;margin:0;font-size:19px}
 .card2 p{grid-area:p;margin:0;font-size:13px;color:var(--mu)}
 .chips{grid-area:ch;display:flex;gap:6px;margin-top:6px}
@@ -47,6 +47,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ng label{display:flex;background:#0f242c;border:1px solid var(--ln);border-left:5px solid var(--c);border-radius:10px;padding:0 10px}
 .ng input{width:100%;min-width:0;background:none;border:0;outline:0;color:var(--tx);font:inherit;font-size:15px;padding:10px 0;user-select:text;-webkit-user-select:text}
 .ng input::placeholder{color:#6f929b}
+
+#lvChips{grid-area:lv;margin-top:0}
+#goResume{grid-area:auto;display:block}
+#toast{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:20px;z-index:40;font-size:14px}
 
 /* custom seats */
 .seats{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
@@ -125,7 +129,8 @@ h3.ttl{margin:8px 0 0;font-size:24px}
     <p class="tag tx">বন্ধুদের সাথে আড্ডা জমান</p>
   </div>
   <div class="cards">
-    <section class="card2" style="--c:#e5383b"><h2 class="tx">কম্পিউটারের সাথে</h2><p class="tx">আপনি একা, বিপক্ষে কম্পিউটার</p><div class="chips" id="soloChips"></div><button class="go tx" id="goSolo">খেলুন</button></section>
+    <button class="go wide tx hidden" id="goResume">▶ খেলা চালিয়ে যান</button>
+    <section class="card2" style="--c:#e5383b"><h2 class="tx">কম্পিউটারের সাথে</h2><p class="tx">আপনি একা, বিপক্ষে কম্পিউটার</p><div class="chips" id="soloChips"></div><div class="chips" id="lvChips"></div><button class="go tx" id="goSolo">খেলুন</button></section>
     <section class="card2" style="--c:#2d6fe3"><h2 class="tx">বন্ধুদের সাথে</h2><p class="tx">একই ফোনে পালা করে</p><div class="chips" id="frChips"></div><button class="go tx" id="goFr">খেলুন</button></section>
     <section class="card2 names"><h2 class="tx">খেলোয়াড়ের নাম</h2><div class="ng" id="ng"></div></section>
     <button class="link tx" id="goCustom">⚙ নিজের মতো সাজান</button>
@@ -155,6 +160,7 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 </div>
 
 <div id="overlay" class="hidden"></div>
+<div id="toast" class="hidden"></div>
 
 <script>
 'use strict';
@@ -203,7 +209,7 @@ function wait(ms){
 }
 
 /* ====== sound & vibration ====== */
-const SET={sound:true,vib:true,lang:'bn',names:['','','','']};
+const SET={sound:true,vib:true,lang:'bn',level:'med',names:['','','','']};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('ludoSet')||'{}'));}catch(e){}
 if(!Array.isArray(SET.names)||SET.names.length!==4)SET.names=['','','',''];
 const FR=[
@@ -220,7 +226,7 @@ const FR=[
 ['ডাইসে ট্যাপ করুন','tap the dice'],['ভাবছে…','is thinking…'],['তিনবার ৬ — চাল বাতিল','Three 6s — turn lost'],
 ['চাল দেওয়ার মতো গুটি নেই','No piece can move'],['একটি গুটি বেছে নিন','Choose a piece'],['সব গুটি ঘরে তুলেছে!','got all pieces home!'],
 ['গুটি কাটা পড়েছে! আবার চাল','Captured! Roll again'],['গুটি ঘরে! আবার চাল','Piece home! Roll again'],['৬ পড়েছে! আবার চাল','Six! Roll again'],
-['খেলা শেষ','Game over'],['সেটআপে ফিরুন','Back to menu'],['মেনু','Menu'],['খেলা চালিয়ে যান','Resume'],
+['খেলা শেষ','Game over'],['সেটআপে ফিরুন','Back to menu'],['মেনু','Menu'],['মেনুতে ফিরুন','Back to menu'],['খেলা ছেড়ে বের হবেন?','Leave the game?'],['না, খেলুন','No, keep playing'],['আবার ব্যাক চাপলে অ্যাপ বন্ধ হবে','Press back again to exit'],['সহজ','Easy'],['মাঝারি','Medium'],['কঠিন','Hard'],['খেলা চালিয়ে যান','Resume'],
 ['নতুন খেলা (একই প্লেয়ার)','New game (same players)'],['১ম','1st'],['২য়','2nd'],['৩য়','3rd'],['৪র্থ','4th'],
 ['১','1'],['২','2'],['৩','3'],['৪','4'],[' জন',''],['লাল','Red'],['সবুজ','Green'],['হলুদ','Yellow'],['নীল','Blue'],
 ['আপ-টু-ডেট ✓','Up to date ✓'],['নতুন সংস্করণ','New version'],['পাওয়া গেছে','available'],['সংস্করণ','Version'],
@@ -455,6 +461,14 @@ function danger(ci,p){
   }
   return false;
 }
+function botPick(ci,mv,d){
+  const lv=G.lvl||'med';
+  if(lv==='easy')return mv[Math.floor(Math.random()*mv.length)];
+  const noise=lv==='hard'?1:30;
+  let best=mv[0],bs=-1e9;
+  mv.forEach(m=>{const v=score(ci,m,d)+Math.random()*noise;if(v>bs){bs=v;best=m;}});
+  return best;
+}
 function score(ci,ti,d){
   const p=G.players[ci].t[ti],np=p<0?0:p+d;
   let s=0;
@@ -472,7 +486,7 @@ function score(ci,ti,d){
 
 function startGame(){
   SESSION++;
-  G={players:CFG.map(t=>({type:t,t:[-1,-1,-1,-1]})),cur:0,dice:0,phase:'busy',sixes:0,winners:[],movable:[]};
+  G={players:CFG.map(t=>({type:t,t:[-1,-1,-1,-1]})),cur:0,dice:0,phase:'busy',sixes:0,winners:[],movable:[],lvl:SET.level||'med'};
   show('game');
   closeOverlay();
   showDice(0);
@@ -501,10 +515,21 @@ function updateUI(msg){
   else if(G.phase==='roll')$('msg').textContent=X(human?nm(ci)+' — ডাইসে ট্যাপ করুন':nm(ci)+' (কম্পিউটার) ভাবছে…');
 }
 
+function saveGame(){try{localStorage.setItem('ludoSave',JSON.stringify({players:G.players.map(p=>({type:p.type,t:p.t})),cur:G.cur,winners:G.winners,lvl:G.lvl}));}catch(e){}}
+function hasSave(){try{return !!localStorage.getItem('ludoSave');}catch(e){return false;}}
+function clearSave(){try{localStorage.removeItem('ludoSave');}catch(e){}}
+function resumeGame(){
+  let d=null;try{d=JSON.parse(localStorage.getItem('ludoSave'));}catch(e){}
+  if(!d||!d.players)return;
+  SESSION++;
+  G={players:d.players.map(p=>({type:p.type,t:p.t.slice()})),cur:d.cur,dice:0,phase:'roll',sixes:0,winners:d.winners||[],movable:[],lvl:d.lvl||'med'};
+  show('game');closeOverlay();showDice(1);render();updateUI();
+  if(G.players[G.cur].type==='bot')botTurn();
+}
 function nextTurn(from){
   let ci=from;
   do{ci=(ci+1)%4;}while(G.players[ci].type==='off'||G.winners.includes(ci));
-  G.cur=ci;G.sixes=0;G.phase='roll';G.movable=[];
+  G.cur=ci;G.sixes=0;G.phase='roll';G.movable=[];saveGame();
   render();updateUI();
   if(G.players[ci].type==='bot')botTurn();
 }
@@ -526,7 +551,7 @@ async function doRoll(){
   if(!mv.length){SFX.none();updateUI('চাল দেওয়ার মতো গুটি নেই');await wait(1000);return nextTurn(ci);}
   if(mv.length===1||bot){
     let pick=mv[0];
-    if(bot)pick=mv.reduce((a,b)=>score(ci,b,d)>score(ci,a,d)?b:a);
+    if(bot)pick=botPick(ci,mv,d);
     await wait(bot?550:300);
     return doMove(ci,pick,d);
   }
@@ -577,7 +602,7 @@ async function doMove(ci,ti,d){
     return nextTurn(ci);
   }
   if(d===6||res.captured||res.finished){
-    G.phase='roll';G.sixes=d===6?G.sixes:0;
+    G.phase='roll';G.sixes=d===6?G.sixes:0;saveGame();
     render();
     updateUI(res.captured?'গুটি কাটা পড়েছে! আবার চাল':res.finished?'গুটি ঘরে! আবার চাল':'৬ পড়েছে! আবার চাল');
     if(G.players[ci].type==='bot')botTurn();
@@ -604,7 +629,7 @@ function backToSetup(){
   show('home');
 }
 function endGame(){
-  G.phase='over';
+  G.phase='over';clearSave();
   const left=activeList().filter(c=>!G.winners.includes(c));
   const order=G.winners.concat(left);
   const medal=['১ম','২য়','৩য়','৪র্থ'];
@@ -669,8 +694,44 @@ const BN={1:'১',2:'২',3:'৩',4:'৪'};
 const SOLO_CFG={1:['human','off','bot','off'],2:['human','bot','bot','off'],3:['human','bot','bot','bot']};
 const FR_CFG={2:['human','off','human','off'],3:['human','human','human','off'],4:['human','human','human','human']};
 let SOLO=1,FRIENDS=2;
-function show(id){['home','custom','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id));}
+function show(id){
+  ['home','custom','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+  if(id==='home')drawHome();
+  if(id==='game')keepAwake();
+}
+let wl=null;
+async function keepAwake(){
+  try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;});}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('game').classList.contains('hidden'))keepAwake();});
+let toastT=0;
+function toast(t){const e=$('toast');e.textContent=X(t);e.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.add('hidden'),2000);}
+const AppP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App)||null;
+let lastBack=0;
+function onBack(){
+  if(!$('overlay').classList.contains('hidden')){closeOverlay();return;}
+  if(!$('game').classList.contains('hidden')){
+    if(G&&G.phase==='over'){backToSetup();return;}
+    showOverlay('খেলা ছেড়ে বের হবেন?','',[{t:'না, খেলুন',pri:true,fn:closeOverlay},{t:'মেনুতে ফিরুন',fn:backToSetup}]);
+    return;
+  }
+  if(!$('custom').classList.contains('hidden')){show('home');return;}
+  const n=Date.now();
+  if(n-lastBack<2000){if(AppP)AppP.exitApp();return;}
+  lastBack=n;toast('আবার ব্যাক চাপলে অ্যাপ বন্ধ হবে');
+}
+if(AppP)AppP.addListener('backButton',onBack);
+function drawLevels(){
+  const lb=$('lvChips');lb.innerHTML='';
+  [['easy','সহজ'],['med','মাঝারি'],['hard','কঠিন']].forEach(x=>{
+    const b=document.createElement('button');b.textContent=X(x[1]);
+    if((SET.level||'med')===x[0])b.className='on';
+    b.onclick=()=>{SET.level=x[0];saveSet();drawHome();};
+    lb.appendChild(b);
+  });
+}
 function drawHome(){
+  drawLevels();$('goResume').classList.toggle('hidden',!hasSave());
   [['soloChips',[1,2,3],()=>SOLO,v=>{SOLO=v;}],['frChips',[2,3,4],()=>FRIENDS,v=>{FRIENDS=v;}]].forEach(c=>{
     const box=$(c[0]);box.innerHTML='';
     c[1].forEach(v=>{
@@ -690,6 +751,7 @@ function buildPanels(){
   });
 }
 const quick=c=>{CFG=c.slice();ac();startGame();};
+$('goResume').onclick=resumeGame;
 $('goSolo').onclick=()=>quick(SOLO_CFG[SOLO]);
 $('goFr').onclick=()=>quick(FR_CFG[FRIENDS]);
 $('goCustom').onclick=()=>{drawSetup();show('custom');};
