@@ -205,7 +205,14 @@ function el(tag,attrs,parent){
 }
 function wait(ms){
   const s=SESSION;
-  return new Promise((res,rej)=>setTimeout(()=>SESSION===s?res():rej('stop'),ms));
+  return new Promise((res,rej)=>{
+    const go=()=>{
+      if(SESSION!==s)return rej('stop');
+      if(G&&G.phase!=='over'&&!$('overlay').classList.contains('hidden'))return setTimeout(go,200);
+      res();
+    };
+    setTimeout(go,ms);
+  });
 }
 
 /* ====== sound & vibration ====== */
@@ -256,7 +263,8 @@ function tone(f,t0,dur,type,vol,slide){
 }
 function vib(p){if(SET.vib&&navigator.vibrate){try{navigator.vibrate(p);}catch(e){}}}
 const SFX={
-  tick(){tone(260+Math.random()*320,0,.05,'square',.07);},
+  tick(){tone(190+Math.random()*130,0,.06,'triangle',.14);},
+  land(){tone(170,0,.12,'sine',.22,80);},
   step(){tone(520,0,.06,'triangle',.12);},
   out(){tone(440,0,.08,'sine',.15);tone(660,.08,.12,'sine',.15);},
   six(){tone(880,0,.1,'triangle',.16);tone(1175,.1,.16,'triangle',.16);},
@@ -523,6 +531,7 @@ function resumeGame(){
   if(!d||!d.players)return;
   SESSION++;
   G={players:d.players.map(p=>({type:p.type,t:p.t.slice()})),cur:d.cur,dice:0,phase:'roll',sixes:0,winners:d.winners||[],movable:[],lvl:d.lvl||'med'};
+  CFG=G.players.map(p=>p.type);
   show('game');closeOverlay();showDice(1);render();updateUI();
   if(G.players[G.cur].type==='bot')botTurn();
 }
@@ -542,7 +551,8 @@ async function doRoll(){
   G.phase='busy';updateUI();
   const d=1+Math.floor(Math.random()*6);
   setCube(d,true);
-  for(let k=0;k<9;k++){SFX.tick();await wait(95);}
+  for(const gap of [70,80,95,110,135,165,195]){SFX.tick();await wait(gap);}
+  SFX.land();
   G.dice=d;vib(25);if(d===6)SFX.six();
   const ci=G.cur,bot=G.players[ci].type==='bot';
   G.sixes=d===6?G.sixes+1:0;
