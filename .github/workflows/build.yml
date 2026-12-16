@@ -125,6 +125,11 @@ jobs:
           sed -i 's/#FFFFFF/#1b2735/I' android/app/src/main/res/values/ic_launcher_background.xml
           sed -i '/NoActionBarLaunch/,/<\/style>/ s|</style>|    <item name="windowSplashScreenBackground">#0f1720</item>\n</style>|' android/app/src/main/res/values/styles.xml
 
+      - name: Set custom app icon
+        run: |
+          test -f icon-res.zip || { echo "::error::icon-res.zip রিপোর মূল ফোল্ডারে নেই"; exit 1; }
+          unzip -o icon-res.zip -d android/app/src/main/res
+
       - name: Build release APK
         working-directory: android
         run: |
