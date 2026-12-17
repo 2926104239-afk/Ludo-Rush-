@@ -619,14 +619,17 @@ const EMBLEM=[
  'M8 4H14V9H17V4H23V9H26V4H32V15L28 18V29L32 32V37H8V32L12 29V18L8 15Z'
 ];
 let IMG=[];
+function shadeC(h,t,a){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,tr=t>>16,tg=t>>8&255,tb=t&255;return 'rgb('+Math.round(r+(tr-r)*a)+','+Math.round(g+(tg-g)*a)+','+Math.round(b+(tb-b)*a)+')';}
 function makePiece(T,ci,type){
   const c=canvas(144),x=c.getContext('2d'),col=T.col[ci];
   const circle=(y,r,fill)=>{x.beginPath();x.arc(72,y,r,0,7);x.fillStyle=fill;x.fill();};
   circle(78,64,'#00000066');            /* ছায়া */
   circle(70,66,T.out);circle(70,62,T.rim);circle(70,53,T.out);
-  const g=x.createRadialGradient(54,48,6,72,72,60);
-  g.addColorStop(0,'#ffffff');g.addColorStop(.12,col);g.addColorStop(1,col);
+  const g=x.createRadialGradient(56,50,4,72,72,58);
+  g.addColorStop(0,shadeC(col,0xffffff,.55));g.addColorStop(.3,shadeC(col,0,.12));g.addColorStop(.75,shadeC(col,0,.35));g.addColorStop(1,shadeC(col,0,.55));
   circle(70,50,g);
+  const hg=x.createLinearGradient(0,26,0,56);hg.addColorStop(0,'#ffffffaa');hg.addColorStop(1,'#ffffff00');
+  x.beginPath();x.ellipse(70,40,30,15,-.15,0,7);x.fillStyle=hg;x.fill();
   x.translate(34,32);x.scale(1.9,1.9);
   const p=new Path2D(EMBLEM[type]);
   x.lineJoin='round';x.lineWidth=4;x.strokeStyle=T.out;x.stroke(p);
@@ -638,14 +641,17 @@ function makePawn3D(T,ci,type){
   const c=canvas(144);c.height=216;
   const x=c.getContext('2d'),col=T.col[ci];
   const g=x.createLinearGradient(24,0,120,0);
-  g.addColorStop(0,col);g.addColorStop(.3,'#ffffff');g.addColorStop(.45,col);g.addColorStop(1,col);
+  g.addColorStop(0,shadeC(col,0,.5));g.addColorStop(.2,shadeC(col,0,.18));g.addColorStop(.3,shadeC(col,0xffffff,.55));g.addColorStop(.38,shadeC(col,0,.1));g.addColorStop(.7,shadeC(col,0,.35));g.addColorStop(1,shadeC(col,0,.62));
   const shade=x.createLinearGradient(24,0,120,0);
-  shade.addColorStop(.55,'#0000');shade.addColorStop(1,'#0008');
+  shade.addColorStop(.55,'#0000');shade.addColorStop(1,'#0005');
   const part=f=>{x.beginPath();f();x.fillStyle=g;x.fill();x.fillStyle=shade;x.fill();x.lineWidth=5;x.strokeStyle=T.out;x.stroke();};
   part(()=>x.ellipse(72,188,50,22,0,0,7));
   part(()=>{x.moveTo(34,186);x.quadraticCurveTo(62,150,56,104);x.lineTo(88,104);x.quadraticCurveTo(82,150,110,186);x.quadraticCurveTo(72,208,34,186);});
   part(()=>x.ellipse(72,104,29,10,0,0,7));
   part(()=>x.arc(72,62,42,0,7));
+  x.save();x.beginPath();x.arc(72,62,42,0,7);x.clip();
+  const hg=x.createRadialGradient(56,44,2,56,44,24);hg.addColorStop(0,'#ffffffcc');hg.addColorStop(1,'#ffffff00');
+  x.beginPath();x.arc(56,44,24,0,7);x.fillStyle=hg;x.fill();x.restore();
   x.translate(42,32);x.scale(1.5,1.5);
   const p=new Path2D(EMBLEM[type]);
   x.lineJoin='round';x.lineWidth=4;x.strokeStyle=T.out;x.stroke(p);x.fillStyle='#ffffff';x.fill(p);
