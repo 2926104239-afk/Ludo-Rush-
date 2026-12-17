@@ -357,8 +357,9 @@ function toggleMus(){SET.music=!SET.music;saveSet();drawOpts();ac();}
 let WAL={coins:0,day:'',own:['classic']};
 try{Object.assign(WAL,JSON.parse(localStorage.getItem('ludoWallet')||'{}'));}catch(e){}
 function saveWal(){try{localStorage.setItem('ludoWallet',JSON.stringify(WAL));}catch(e){}}
-const COST=[0,100,150,200],OLD=[null,'night','forest','royal'];
-const owns=i=>!COST[i]||WAL.own.includes(THEMES[i].id)||WAL.own.includes(OLD[i]);
+const COST=[0,100,150,200,250],OLD=[null,'night','forest','royal',null];
+let OWNER=false;try{OWNER=localStorage.getItem('ludoOwner')==='1';}catch(e){}
+const owns=i=>OWNER||!COST[i]||WAL.own.includes(THEMES[i].id)||WAL.own.includes(OLD[i]);
 const today=()=>new Date().toDateString();
 function showShop(){
   const got=WAL.day===today();
@@ -415,7 +416,9 @@ const THEMES=[
  {id:'neon',name:'নিয়ন রাত',page:['#070a18','#121a34','#2d3d77'],
   col:['#ff2f6d','#00d68f','#ffc400','#2b9dff'],frame:'#0a0f24',edge:'#38e8ff',paper:'#0e1530',cell:'#172044',line:'#4757a0',rim:'#ffffff',out:'#000000',die:'#18214a',pip:'#38e8ff',glow:true},
  {id:'wood',name:'রাজকীয় কাঠ',page:['#1c1009','#35200f','#6d4a25'],
-  col:['#b7222a','#1d7a3e','#e8a80c','#1c55b0'],frame:'#5a3115',edge:'#e4bd6a',paper:'#e8c992',cell:'#f7e6c4',line:'#8a5a2b',rim:'#fff3d6',out:'#2a1204',die:'#f3dcae',pip:'#4a2106',grain:true}
+  col:['#b7222a','#1d7a3e','#e8a80c','#1c55b0'],frame:'#5a3115',edge:'#e4bd6a',paper:'#e8c992',cell:'#f7e6c4',line:'#8a5a2b',rim:'#fff3d6',out:'#2a1204',die:'#f3dcae',pip:'#4a2106',grain:true},
+ {id:'obsidian',name:'ডিপ স্টিল',page:['#04060a','#0a1220','#14304f'],
+  col:['#0b0c10','#14306b','#98a4b0','#17a98a'],frame:'#05070b',edge:'#1fc8a4',paper:'#d3dce2',cell:'#eef2f5',line:'#7b8892',rim:'#ffffff',out:'#04060a',die:'#e9eef2',pip:'#0b1f3f'}
 ];
 let TH=THEMES[0];
 try{TH=THEMES.find(t=>t.id===localStorage.getItem('ludoTheme'))||THEMES[0];}catch(e){}
@@ -586,6 +589,19 @@ function showThemes(back){
     grid.appendChild(b);
   });
   const card=$('overlay').firstChild;card.insertBefore(grid,card.lastChild);
+  /* মালিক মোড: থিমের শিরোনামে ৭ বার দ্রুত চাপ দিলে চালু/বন্ধ হয় (কয়েন বা কেনা থিম বদলায় না) */
+  const h=card.querySelector('h2');
+  if(OWNER)h.textContent+=' 🔑';
+  let n=0,t0=0;
+  h.onclick=()=>{
+    const now=Date.now();n=now-t0<1500?n+1:1;t0=now;
+    if(n>=7){
+      n=0;OWNER=!OWNER;
+      try{localStorage.setItem('ludoOwner',OWNER?'1':'0');}catch(e){}
+      toast(OWNER?'🔑 মালিক মোড চালু — সব থিম খোলা':'মালিক মোড বন্ধ');
+      drawOpts();showThemes(back);
+    }
+  };
 }
 
 /* ====== গুটি বসানো ও নড়ানো ====== */
@@ -801,7 +817,7 @@ async function doRoll(){
   setCube(d,true);
   for(const gap of [60,70,85,100,125,160]){SFX.tick();await wait(gap);}
   SFX.land();
-  G.dice=d;vib(25);if(d===6)SFX.six();
+  G.dice=d;if(d===6)SFX.six();
   const ci=G.cur,bot=G.players[ci].type==='bot';
   G.sixes=d===6?G.sixes+1:0;
   if(G.sixes===3){updateUI('তিনবার ৬ — চাল বাতিল');await wait(1200);return nextTurn(ci);}
@@ -973,7 +989,7 @@ $('optVib').onclick=toggleVib;
 $('optShop').onclick=showShop;
 $('optD3').onclick=()=>{SET.d3=!SET.d3;saveSet();drawOpts();paintTokens();};
 $('optUpd').onclick=()=>{$('ver').textContent=X('চেক হচ্ছে…');checkUpdate();};
-$('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human')doRoll().catch(()=>{});};
+$('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human'){vib(55);doRoll().catch(()=>{});}};
 function showAbout(back){
   const v=(typeof APP_BUILD!=='undefined'&&APP_BUILD)?('সংস্করণ '+APP_BUILD):'ডেভেলপমেন্ট সংস্করণ';
   showOverlay('সম্পর্কে','<div class="about"><div class="al">🎲</div><b>Ludo Rush</b><span>'+v+'</span><span style="margin-top:10px">ডেভেলপার</span><b>BAKIR</b></div>',[{t:'বন্ধ করুন',pri:true,fn:back||closeOverlay}]);
