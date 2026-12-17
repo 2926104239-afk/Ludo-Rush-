@@ -346,7 +346,7 @@ const FR=[
 ['🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন','🔔 Update available — tap to download']
 ].concat([['খেলা শুরু করতে নাম লিখুন। আপনার নাম, ফোনের মডেল, Android ভার্সন ও অ্যাপ ভার্সন ডেভেলপারের কাছে পাঠানো হবে।','Enter your name to start. Your name, phone model, Android version and app version will be sent to the developer.'],
 ['আপনার নাম','Your name'],['শুরু করুন','Start'],['নাম লিখুন','Enter your name'],['3D বোর্ড','3D board'],['সোজা','Straight'],['বাঁকা','Tilted'],['সেটিং','Settings'],['🧊 3D বোর্ড','🧊 3D board'],['চেক হচ্ছে…','Checking…'],['📤 শেয়ার','📤 Share'],['শেয়ার করুন','Share'],['🔗 লিংক কপি করুন','🔗 Copy link'],['লিংক কপি হয়েছে ✓','Link copied ✓'],['কপি হয়নি','Copy failed'],
-['Ludo Rush খেলুন আমার সাথে! অ্যাপ ডাউনলোড করুন:','Play Ludo Rush with me! Download the app:'],['বেগুনি','Purple'],['কমলা','Orange'],['৫','5'],['৬','6'],['৫ম','5th'],['৬ষ্ঠ','6th'],['দল ৩','Team 3'],
+['বেগুনি','Purple'],['কমলা','Orange'],['৫','5'],['৬','6'],['৫ম','5th'],['৬ষ্ঠ','6th'],['দল ৩','Team 3'],
 ['৩ দল (২ জন করে)','3 teams of 2'],['২ দল (৩ জন করে)','2 teams of 3'],['কতজনের বোর্ড','Board size'],
 ['দল করে খেলুন। দলের সবার সব গুটি ঘরে তুললে জয়','Play in teams. Get every team piece home to win'],
 ['টিম আপে ৪ বা ৬ জনই লাগবে','Team Up needs all 4 or all 6 players']]).sort((a,b)=>b[0].length-a[0].length);
@@ -1301,10 +1301,10 @@ async function copyText(t){
   a.remove();return ok;
 }
 function showShare(back){
-  const url=shareUrl(),text=X('Ludo Rush খেলুন আমার সাথে! অ্যাপ ডাউনলোড করুন:');
+  const url=shareUrl(),text='🎲 Ludo Rush, a Ludo game by Bakir. Play offline with friends or against the computer.\nDownload the app:';
   const e=encodeURIComponent;
   showOverlay('শেয়ার করুন','',[
-    {t:'🟢 WhatsApp',fn:()=>{window.location.href='https://wa.me/?text='+e(text+' '+url);}},
+    {t:'🟢 WhatsApp',fn:()=>{window.location.href='https://wa.me/?text='+e(text+'\n'+url);}},
     {t:'✈️ Telegram',fn:()=>{window.location.href='https://t.me/share/url?url='+e(url)+'&text='+e(text);}},
     {t:'🔗 লিংক কপি করুন',fn:async()=>{toast(await copyText(url)?'লিংক কপি হয়েছে ✓':'কপি হয়নি');}},
     {t:'বন্ধ করুন',fn:back||closeOverlay}
