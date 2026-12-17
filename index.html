@@ -344,7 +344,8 @@ const FR=[
 ['আপ-টু-ডেট ✓','Up to date ✓'],['নতুন সংস্করণ','New version'],['পাওয়া গেছে','available'],['সংস্করণ','Version'],
 ['ইন্টারনেট সমস্যা, ','No internet, '],['⬇️ ডাউনলোড হচ্ছে…','⬇️ Downloading…'],['✅ ডাউনলোড শেষ — ইনস্টল করতে ট্যাপ করুন','✅ Downloaded — tap to install'],['ডাউনলোড হয়নি — আবার ট্যাপ করুন','Download failed — tap again'],['ডেভেলপমেন্ট সংস্করণ','Dev version'],['চেক হচ্ছে…','Checking…'],
 ['🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন','🔔 Update available — tap to download']
-].concat([['3D বোর্ড','3D board'],['সোজা','Straight'],['বাঁকা','Tilted'],['সেটিং','Settings'],['🧊 3D বোর্ড','🧊 3D board'],['চেক হচ্ছে…','Checking…'],['📤 শেয়ার','📤 Share'],['শেয়ার করুন','Share'],['🔗 লিংক কপি করুন','🔗 Copy link'],['লিংক কপি হয়েছে ✓','Link copied ✓'],['কপি হয়নি','Copy failed'],
+].concat([['খেলা শুরু করতে নাম লিখুন। আপনার নাম, ফোনের মডেল, Android ভার্সন ও অ্যাপ ভার্সন ডেভেলপারের কাছে পাঠানো হবে।','Enter your name to start. Your name, phone model, Android version and app version will be sent to the developer.'],
+['আপনার নাম','Your name'],['শুরু করুন','Start'],['নাম লিখুন','Enter your name'],['3D বোর্ড','3D board'],['সোজা','Straight'],['বাঁকা','Tilted'],['সেটিং','Settings'],['🧊 3D বোর্ড','🧊 3D board'],['চেক হচ্ছে…','Checking…'],['📤 শেয়ার','📤 Share'],['শেয়ার করুন','Share'],['🔗 লিংক কপি করুন','🔗 Copy link'],['লিংক কপি হয়েছে ✓','Link copied ✓'],['কপি হয়নি','Copy failed'],
 ['Ludo Rush খেলুন আমার সাথে! অ্যাপ ডাউনলোড করুন:','Play Ludo Rush with me! Download the app:'],['বেগুনি','Purple'],['কমলা','Orange'],['৫','5'],['৬','6'],['৫ম','5th'],['৬ষ্ঠ','6th'],['দল ৩','Team 3'],
 ['৩ দল (২ জন করে)','3 teams of 2'],['২ দল (৩ জন করে)','2 teams of 3'],['কতজনের বোর্ড','Board size'],
 ['দল করে খেলুন। দলের সবার সব গুটি ঘরে তুললে জয়','Play in teams. Get every team piece home to win'],
@@ -999,9 +1000,11 @@ function danger(ci,p){
   }
   return false;
 }
+let MED_SLIP=.4;
 function botPick(ci,mv,d){
   const lv=G.lvl||'med';
-  if(lv==='easy')return mv[Math.floor(Math.random()*mv.length)];
+  /* সহজ: সবসময় এলোমেলো · মাঝারি: মাঝে মাঝে এলোমেলো · কঠিন: সবসময় হিসেব করে */
+  if(lv==='easy'||(lv==='med'&&Math.random()<MED_SLIP))return mv[Math.floor(Math.random()*mv.length)];
   const noise=lv==='hard'?1:30;
   let best=mv[0],bs=-1e9;
   mv.forEach(m=>{const v=score(ci,m,d)+Math.random()*noise;if(v>bs){bs=v;best=m;}});
@@ -1288,6 +1291,38 @@ function show3D(back){
   }})).concat({t:'বন্ধ করুন',fn:back||closeOverlay}));
 }
 
+/* ====== ইনস্টলের হিসাব: নাম (বাধ্যতামূলক), ফোনের মডেল, Android ও অ্যাপ ভার্সন যায় ====== */
+const TRACK_URL='https://script.google.com/macros/s/AKfycbwFHKZa9RsFD3YgUp5z1jSnY1XE7PttF7MJWKwzNvQAw6LM7GoFPsIvwrTdRFumKliL6g/exec';   /* Google Apps Script-এর Web app URL এখানে বসবে */
+let TRK={};try{TRK=JSON.parse(localStorage.getItem('ludoTrack'))||{};}catch(e){}
+const saveTrk=()=>{try{localStorage.setItem('ludoTrack',JSON.stringify(TRK));}catch(e){}};
+const trackOn=()=>!!(TRACK_URL&&APP_BUILD);
+function sendTrack(){
+  if(!trackOn()||!TRK.name)return;
+  const m=navigator.userAgent.match(/Android ([\d.]+);\s*([^;)]+?)(?:\s+Build\/|[;)])/)||[];
+  const sig=[TRK.name,APP_BUILD,new Date().toDateString()].join('|');
+  if(TRK.sent===sig)return;               /* দিনে একবারই */
+  fetch(TRACK_URL,{method:'POST',mode:'no-cors',body:JSON.stringify({id:TRK.id,name:TRK.name,model:m[2]||'',android:m[1]||'',build:APP_BUILD})})
+    .then(()=>{TRK.sent=sig;saveTrk();}).catch(()=>{});
+}
+let nameGate=false;                       /* নাম না দেওয়া পর্যন্ত বক্স বন্ধ হয় না */
+function askName(){
+  nameGate=true;
+  showOverlay('আপনার নাম','<div class="rules">খেলা শুরু করতে নাম লিখুন। আপনার নাম, ফোনের মডেল, Android ভার্সন ও অ্যাপ ভার্সন ডেভেলপারের কাছে পাঠানো হবে।</div>',[
+    {t:'শুরু করুন',pri:true,fn:()=>{
+      const n=$('trkName').value.trim();
+      if(n.length<2)return toast('নাম লিখুন');
+      TRK.name=n;
+      TRK.id=TRK.id||Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+      saveTrk();nameGate=false;closeOverlay();sendTrack();
+    }}
+  ]);
+  const i=document.createElement('input');i.id='trkName';i.maxLength=30;i.autocomplete='off';i.placeholder=X('আপনার নাম');
+  i.style.cssText='padding:12px;border-radius:10px;border:1px solid var(--ln);background:#0f242c;color:var(--tx);font:inherit;user-select:text;-webkit-user-select:text';
+  const c=$('overlay').firstChild;c.insertBefore(i,c.lastChild);
+}
+setTimeout(()=>{if(trackOn()){if(TRK.name)sendTrack();else askName();}},3200);
+window.addEventListener('online',sendTrack);
+
 /* ====== হোমের ⋮ সেটিং মেনু ====== */
 function openSettings(){
   const sw=on=>'<i class="sw'+(on?' on':'')+'"></i>';
@@ -1447,6 +1482,7 @@ function toast(t){const e=$('toast');e.textContent=X(t);e.classList.remove('hidd
 const AppP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App)||null;
 let lastBack=0;
 function onBack(){
+  if(nameGate){if(AppP)AppP.exitApp();return;}   /* নাম না দিয়ে ভেতরে ঢোকা যাবে না */
   if(!$('overlay').classList.contains('hidden')){closeOverlay();return;}
   if(!$('game').classList.contains('hidden')){
     if(G&&G.phase==='over'){backToSetup();return;}
