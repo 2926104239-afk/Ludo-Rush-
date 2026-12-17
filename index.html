@@ -301,7 +301,7 @@ const FR=[
 ['নতুন খেলা (একই প্লেয়ার)','New game (same players)'],['ভাইব্রেশন','Vibration'],['ভাষা','Language'],['সম্পর্কে','About'],['ডেভেলপার','Developer'],['বন্ধ করুন','Close'],['১ম','1st'],['২য়','2nd'],['৩য়','3rd'],['৪র্থ','4th'],
 ['১','1'],['২','2'],['৩','3'],['৪','4'],[' জন',''],['লাল','Red'],['সবুজ','Green'],['হলুদ','Yellow'],['নীল','Blue'],
 ['আপ-টু-ডেট ✓','Up to date ✓'],['নতুন সংস্করণ','New version'],['পাওয়া গেছে','available'],['সংস্করণ','Version'],
-['ইন্টারনেট সমস্যা, ','No internet, '],['ডেভেলপমেন্ট সংস্করণ','Dev version'],['চেক হচ্ছে…','Checking…'],
+['ইন্টারনেট সমস্যা, ','No internet, '],['⬇️ ডাউনলোড হচ্ছে…','⬇️ Downloading…'],['✅ ডাউনলোড শেষ — ইনস্টল করতে ট্যাপ করুন','✅ Downloaded — tap to install'],['ডাউনলোড হয়নি — আবার ট্যাপ করুন','Download failed — tap again'],['ডেভেলপমেন্ট সংস্করণ','Dev version'],['চেক হচ্ছে…','Checking…'],
 ['🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন','🔔 Update available — tap to download']
 ].sort((a,b)=>b[0].length-a[0].length);
 const X=s=>{s=String(s);if(SET.lang!=='en')return s;FR.forEach(p=>{s=s.split(p[0]).join(p[1]);});return s;};
@@ -1184,7 +1184,7 @@ $('menuBtn').onclick=openMenu;
 /* ====== auto update (filled in by the GitHub build) ====== */
 const APP_BUILD=0;
 const APP_REPO="";
-let updUrl='';
+let updUrl='',updBuild=0;
 async function latestInfo(){
   try{
     const r=await fetch('https://raw.githubusercontent.com/'+APP_REPO+'/release-info/version.json?t='+(Date.now()/60000|0));
@@ -1203,20 +1203,29 @@ async function checkUpdate(){
   try{
     const info=await latestInfo();
     if(!(info.n>APP_BUILD)){note(base+' · আপ-টু-ডেট ✓');return;}
+    updBuild=info.n;
     updUrl=info.url||('https://github.com/'+APP_REPO+'/releases/latest/download/Ludo.apk');
     note(base+' · নতুন সংস্করণ '+info.n+' পাওয়া গেছে');
     $('upd').classList.remove('hidden');
     document.documentElement.style.setProperty('--bn',(($('upd').offsetHeight)||52)+'px');
   }catch(e){note(base+' · আপডেট চেক হয়নি'+(typeof e==='number'?' ('+e+')':''));}
 }
-let dlAt=0;
-$('updGo').onclick=()=>{
-  if(!updUrl||Date.now()-dlAt<60000)return;   /* বারবার চাপলে একবারই নামবে */
-  dlAt=Date.now();
-  const b=$('updGo'),old=b.textContent;
-  b.disabled=true;b.textContent=X('⬇️ ডাউনলোড শুরু হয়েছে… নোটিফিকেশন দেখুন');
-  window.location.href=updUrl;
-  setTimeout(()=>{b.disabled=false;b.textContent=old;},60000);
+let dlBusy=false;
+$('updGo').onclick=async()=>{
+  if(!updUrl||dlBusy)return;                 /* একবারে একটাই ডাউনলোড */
+  const up=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Updater;
+  if(!up){window.location.href=updUrl;return;}
+  dlBusy=true;
+  const b=$('updGo'),label=t=>{b.textContent=X(t);};
+  b.disabled=true;label('⬇️ ডাউনলোড হচ্ছে…');
+  let sub;
+  try{
+    sub=await up.addListener('progress',e=>{label('⬇️ ডাউনলোড হচ্ছে… '+e.percent+'%');});
+    await up.update({url:updUrl,build:updBuild});
+    label('✅ ডাউনলোড শেষ — ইনস্টল করতে ট্যাপ করুন');
+  }catch(e){label('ডাউনলোড হয়নি — আবার ট্যাপ করুন');}
+  if(sub)sub.remove();
+  b.disabled=false;dlBusy=false;
 };
 $('updX').onclick=()=>{$('upd').classList.add('hidden');document.documentElement.style.setProperty('--bn','0px');};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('upd').classList.contains('hidden'))checkUpdate();});
