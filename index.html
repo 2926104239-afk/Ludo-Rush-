@@ -333,7 +333,7 @@ const FR=[
 ['নিয়ম','Rules'],['আপডেট চেক হয়নি','Update check failed'],['আপডেট চেক','Check update'],['বুঝেছি','Got it'],
 ['৬ পড়লে গুটি বের হয়, আবার চাল পাওয়া যায়।','Roll a 6 to bring a piece out and roll again.'],
 ['প্রতিপক্ষের গুটি কাটলে বা নিজের গুটি ঘরে তুললে আবার চাল।','Capture a piece or get one home to roll again.'],
-['★ চিহ্নিত ঘরে গুটি কাটা যায় না।','Pieces on ★ squares are safe.'],['পরপর তিনবার ৬ পড়লে চাল বাতিল।','Three 6s in a row cancels the turn.'],
+['★ চিহ্নিত ঘরে গুটি কাটা যায় না।','Pieces on ★ squares are safe.'],['জোড়া (এক ঘরে দুই গুটি) একটা গুটিতে কাটা যায় না, তবে ডিঙিয়ে যাওয়া যায়। বিপক্ষের জোড়া উঠলে কাটা পড়ে।','A pair (two pieces on one square) cannot be captured by a single piece, but others may pass it. An opposing pair captures it.'],['টিম খেলা: নিজের দলের গুটি কাটা যায় না। দুই সঙ্গীর গুটিও জোড়া হয়।','Team game: your own team is never captured. Two partners can form a pair.'],['টিম খেলা: জোড়ার উপর বিপক্ষের গুটি থাকা অবস্থায় জোড়ার একটি সরালে দুটিই কাটা পড়ে। অন্য চাল না থাকলেও সরাতে হবে।','Team game: if an opponent sits on your pair and you move one of the two, both are captured. You must move it if there is no other move.'],['জোড়া ভাঙায় দুটি গুটি কাটা পড়ল','Pair broken: both pieces captured'],['পরপর তিনবার ৬ পড়লে চাল বাতিল।','Three 6s in a row cancels the turn.'],
 ['ঘরে তুলতে ঠিক সংখ্যার চাল লাগে।','You need the exact number to get home.'],['প্রতিটি রঙের চার গুটি: রাজা, রানী, মন্ত্রী ও নৌকা।','Each colour has four pieces: King, Queen, Minister and Rook.'],
 ['ডাইসে ট্যাপ করুন','tap the dice'],['ভাবছে…','is thinking…'],['তিনবার ৬ — চাল বাতিল','Three 6s — turn lost'],
 ['চাল দেওয়ার মতো গুটি নেই','No piece can move'],['একটি গুটি বেছে নিন','Choose a piece'],['সব গুটি ঘরে তুলেছে!','got all pieces home!'],
@@ -980,16 +980,43 @@ function movable(ci,d){
   });
   return res;
 }
-function enemyAt(ci,idx){
-  for(let cj=0;cj<N;cj++){
-    if(cj===ci||mate(ci,cj)||G.players[cj].type==='off')continue;
-    if(G.players[cj].t.some(q=>q>=0&&q<=L-2&&(START[cj]+q)%L===idx))return true;
+/* কাটাকাটির নিয়ম: একই রঙ (টিমে: একই দল) এর দুই গুটি এক ঘরে থাকলে জোড়া।
+   একা গুটি কাটা যায়; জোড়া কাটা যায় শুধু জোড়া দিয়ে। */
+const side=c=>G.mode==='team'?c%G.teams:c;
+/* ওই ঘরে একটা পক্ষের গুটিগুলো; skipC/skipK = যে গুটিটা চলছে */
+function onCell(sd,idx,skipC,skipK){
+  const out=[];
+  for(let c=0;c<N;c++){
+    if(side(c)!==sd||G.players[c].type==='off')continue;
+    const T=G.players[c].t;
+    for(let k=0;k<4;k++)if(!(c===skipC&&k===skipK)&&T[k]>=0&&T[k]<=L-2&&(START[c]+T[k])%L===idx)out.push([T,k]);
   }
-  return false;
+  return out;
 }
-function danger(ci,p){
+const sides=()=>[...new Set(activeList().map(side))];
+/* ci-র ti গুটি এই ঘরে গেলে কোন কোন গুটি কাটা পড়বে */
+function cutList(ci,idx,ti){
+  if(SAFE.has(idx))return [];
+  const mine=onCell(side(ci),idx,ci,ti).length+1;
+  return sides().filter(sd=>sd!==side(ci)).flatMap(sd=>{
+    const g=onCell(sd,idx);
+    return g.length===1||g.length<=mine?g:[];
+  });
+}
+/* টিম খেলা: জোড়ার উপর বিপক্ষের গুটি থাকা অবস্থায় জোড়া ভাঙলে জোড়ার দুটোই কাটা পড়ে */
+function trapped(ci,ti){
+  const p=G.players[ci].t[ti];
+  if(G.mode!=='team'||p<0||p>L-2)return null;
   const idx=(START[ci]+p)%L;
-  if(SAFE.has(idx))return false;
+  if(SAFE.has(idx))return null;
+  const pair=onCell(side(ci),idx);
+  if(pair.length!==2||!sides().some(sd=>sd!==side(ci)&&onCell(sd,idx).length))return null;
+  return pair;
+}
+/* own = ওই ঘরে নিজের কয়টা গুটি থাকলে জোড়া হয় */
+function danger(ci,p,own){
+  const idx=(START[ci]+p)%L;
+  if(SAFE.has(idx)||onCell(side(ci),idx).length>=own)return false;
   for(let cj=0;cj<N;cj++){
     if(cj===ci||mate(ci,cj)||G.players[cj].type==='off')continue;
     for(const q of G.players[cj].t){
@@ -1003,6 +1030,7 @@ function danger(ci,p){
 let MED_SLIP=.4;
 function botPick(ci,mv,d){
   const lv=G.lvl||'med';
+  const free=mv.filter(m=>!trapped(ci,m));if(free.length)mv=free;   /* উপায় থাকলে বট জোড়া ভাঙে না */
   /* সহজ: সবসময় এলোমেলো · মাঝারি: মাঝে মাঝে এলোমেলো · কঠিন: সবসময় হিসেব করে */
   if(lv==='easy'||(lv==='med'&&Math.random()<MED_SLIP))return mv[Math.floor(Math.random()*mv.length)];
   const noise=lv==='hard'?1:30;
@@ -1012,16 +1040,17 @@ function botPick(ci,mv,d){
 }
 function score(ci,ti,d){
   const p=G.players[ci].t[ti],np=p<0?0:p+d;
+  if(trapped(ci,ti))return -500;
   let s=0;
   if(np===FIN)s+=100;
   if(p<0)s+=60;
   if(np<=L-2){
     const idx=(START[ci]+np)%L;
     if(SAFE.has(idx))s+=15;
-    else if(enemyAt(ci,idx))s+=90;
+    else if(cutList(ci,idx,ti).length)s+=90;
   }else if(np<FIN)s+=25;
-  if(p>=0&&p<=L-2&&danger(ci,p))s+=30;
-  if(np<=L-2&&danger(ci,np))s-=30;
+  if(p>=0&&p<=L-2&&danger(ci,p,2))s+=30;
+  if(np<=L-2&&danger(ci,np,1))s-=30;
   return s+np*.5+Math.random();
 }
 
@@ -1148,22 +1177,23 @@ function confetti(){
 async function moveToken(ci,ti,d){
   const P=G.players[ci];
   G.last=ci+':'+ti;
+  const tr=trapped(ci,ti);
+  if(tr){
+    const p0=P.t[ti];SFX.cut();burst(ci,p0,ti);
+    const els=Object.entries(TK).filter(([k])=>tr.some(([T,j])=>G.players[+k[0]].t===T&&j===+k[2])).map(e=>e[1]);
+    G.last='';els.forEach(e=>e.classList.add('back'));
+    tr.forEach(([T,k])=>{T[k]=-1;});
+    render();toast('জোড়া ভাঙায় দুটি গুটি কাটা পড়ল');await wait(900);
+    els.forEach(e=>e.classList.remove('back'));
+    return {captured:false,finished:false};
+  }
   /* শব্দ বাজে গুটি ঘরে নামার সময় */
   if(P.t[ti]<0){P.t[ti]=0;render();hop(ci,ti,200);await wait(150);SFX.out();await wait(60);}
   else for(let s=0;s<d;s++){P.t[ti]++;render();hop(ci,ti,150);await wait(135);SFX.step();await wait(30);}
   let captured=false;const hit=[];
   const p=P.t[ti];
   if(p<=L-2){
-    const idx=(START[ci]+p)%L;
-    if(!SAFE.has(idx)){
-      for(let cj=0;cj<N;cj++){
-        if(cj===ci||mate(ci,cj)||G.players[cj].type==='off')continue;
-        const T=G.players[cj].t;
-        for(let k=0;k<4;k++){
-          if(T[k]>=0&&T[k]<=L-2&&(START[cj]+T[k])%L===idx){hit.push([T,k]);captured=true;}
-        }
-      }
-    }
+    cutList(ci,(START[ci]+p)%L,ti).forEach(h=>{hit.push(h);captured=true;});
   }
   G.last='';render();
   if(captured){
@@ -1575,7 +1605,7 @@ $('goFr').onclick=()=>quick(FR_CFG[frN()]);
 $('goCustom').onclick=()=>{BSIZE=CFG.length;drawSetup();show('custom');};
 $('customBack').onclick=()=>show('home');
 $('sndBtn').onclick=toggleSnd;
-$('optRules').onclick=()=>showOverlay('নিয়ম','<div class="rules">• ৬ পড়লে গুটি বের হয়, আবার চাল পাওয়া যায়।<br>• প্রতিপক্ষের গুটি কাটলে বা নিজের গুটি ঘরে তুললে আবার চাল।<br>• ★ চিহ্নিত ঘরে গুটি কাটা যায় না।<br>• পরপর তিনবার ৬ পড়লে চাল বাতিল।<br>• ঘরে তুলতে ঠিক সংখ্যার চাল লাগে।<br>• প্রতিটি রঙের চার গুটি: রাজা, রানী, মন্ত্রী ও নৌকা।</div>',[{t:'বুঝেছি',pri:true,fn:closeOverlay}]);
+$('optRules').onclick=()=>showOverlay('নিয়ম','<div class="rules">• ৬ পড়লে গুটি বের হয়, আবার চাল পাওয়া যায়।<br>• প্রতিপক্ষের গুটি কাটলে বা নিজের গুটি ঘরে তুললে আবার চাল।<br>• ★ চিহ্নিত ঘরে গুটি কাটা যায় না।<br>• জোড়া (এক ঘরে দুই গুটি) একটা গুটিতে কাটা যায় না, তবে ডিঙিয়ে যাওয়া যায়। বিপক্ষের জোড়া উঠলে কাটা পড়ে।<br>• টিম খেলা: নিজের দলের গুটি কাটা যায় না। দুই সঙ্গীর গুটিও জোড়া হয়।<br>• টিম খেলা: জোড়ার উপর বিপক্ষের গুটি থাকা অবস্থায় জোড়ার একটি সরালে দুটিই কাটা পড়ে। অন্য চাল না থাকলেও সরাতে হবে।<br>• পরপর তিনবার ৬ পড়লে চাল বাতিল।<br>• ঘরে তুলতে ঠিক সংখ্যার চাল লাগে।<br>• প্রতিটি রঙের চার গুটি: রাজা, রানী, মন্ত্রী ও নৌকা।</div>',[{t:'বুঝেছি',pri:true,fn:closeOverlay}]);
 
 function buildNames(){
   const box=$('ng');box.innerHTML='';
