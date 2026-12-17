@@ -106,7 +106,10 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 .sz{width:100%;height:100%;position:relative;transition:transform .15s}
 .sz img{position:relative;display:block}
 /* 3D (2.5D) মোড */
-.d3 #bw{transform:perspective(1100px) rotateX(22deg) scale(.93);box-shadow:0 4px 0 #8a5a2b,0 9px 0 #6b431d,0 14px 0 #4a2d12,0 24px 24px #000a;margin-bottom:6px}
+.d3 #bw{box-shadow:0 3px 0 #a9743a,0 6px 0 #8a5a2b,0 9px 0 #6b431d,0 12px 0 #4a2d12,0 14px 0 #2c1a09,0 24px 22px #000c;margin-bottom:14px}
+/* বোর্ড সোজা থাকে: উঁচু কিনারা আলো-ছায়ায় বোঝানো */
+.d3.tilt #bw{transform:perspective(1100px) rotateX(22deg) scale(.93)}
+.d3 #bw::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 3px 2px #ffffff80,inset 3px 0 2px #ffffff40,inset 0 -4px 4px #0008,inset -3px 0 3px #0005}
 .sh{display:none}
 .d3 .sh{display:block;position:absolute;left:8%;bottom:2%;width:90%;height:36%;border-radius:50%;background:radial-gradient(#000b,#0000 70%)}
 .d3 .sz img{position:absolute;left:0;bottom:8%;height:150%!important}
@@ -341,7 +344,7 @@ const FR=[
 ['আপ-টু-ডেট ✓','Up to date ✓'],['নতুন সংস্করণ','New version'],['পাওয়া গেছে','available'],['সংস্করণ','Version'],
 ['ইন্টারনেট সমস্যা, ','No internet, '],['⬇️ ডাউনলোড হচ্ছে…','⬇️ Downloading…'],['✅ ডাউনলোড শেষ — ইনস্টল করতে ট্যাপ করুন','✅ Downloaded — tap to install'],['ডাউনলোড হয়নি — আবার ট্যাপ করুন','Download failed — tap again'],['ডেভেলপমেন্ট সংস্করণ','Dev version'],['চেক হচ্ছে…','Checking…'],
 ['🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন','🔔 Update available — tap to download']
-].concat([['সেটিং','Settings'],['🧊 3D বোর্ড','🧊 3D board'],['চেক হচ্ছে…','Checking…'],['📤 শেয়ার','📤 Share'],['শেয়ার করুন','Share'],['🔗 লিংক কপি করুন','🔗 Copy link'],['লিংক কপি হয়েছে ✓','Link copied ✓'],['কপি হয়নি','Copy failed'],
+].concat([['3D বোর্ড','3D board'],['সোজা','Straight'],['বাঁকা','Tilted'],['সেটিং','Settings'],['🧊 3D বোর্ড','🧊 3D board'],['চেক হচ্ছে…','Checking…'],['📤 শেয়ার','📤 Share'],['শেয়ার করুন','Share'],['🔗 লিংক কপি করুন','🔗 Copy link'],['লিংক কপি হয়েছে ✓','Link copied ✓'],['কপি হয়নি','Copy failed'],
 ['Ludo Rush খেলুন আমার সাথে! অ্যাপ ডাউনলোড করুন:','Play Ludo Rush with me! Download the app:'],['বেগুনি','Purple'],['কমলা','Orange'],['৫','5'],['৬','6'],['৫ম','5th'],['৬ষ্ঠ','6th'],['দল ৩','Team 3'],
 ['৩ দল (২ জন করে)','3 teams of 2'],['২ দল (৩ জন করে)','2 teams of 3'],['কতজনের বোর্ড','Board size'],
 ['দল করে খেলুন। দলের সবার সব গুটি ঘরে তুললে জয়','Play in teams. Get every team piece home to win'],
@@ -425,7 +428,7 @@ function showShop(){
 function drawOpts(){
   $('optShop').textContent=X('🪙 '+WAL.coins+' · দোকান');
   $('optTheme').textContent=X('🎨 থিম');
-  $('optD3').textContent=X(SET.d3?'🧊 3D চালু':'⬜ 3D বন্ধ');
+  $('optD3').textContent=X('🧊 3D বোর্ড');
   $('optMus').textContent=X(musLabel());
   $('optSnd').textContent=X(SET.sound?'🔊 সাউন্ড চালু':'🔇 সাউন্ড বন্ধ');
   $('optVib').textContent=X(SET.vib?'📳 ভাইব্রেশন চালু':'📴 ভাইব্রেশন বন্ধ');
@@ -761,6 +764,7 @@ function makePawn3D(T,ci,type){
 let IMG3=[];
 function paintTokens(){
   document.body.classList.toggle('d3',SET.d3);
+  document.body.classList.toggle('tilt',!!SET.tilt);
   if(SET.d3)IMG3=[0,1,2,3,4,5].map(ci=>[0,1,2,3].map(t=>makePawn3D(TH,ci,t)));
   document.querySelectorAll('.tk img[data-p]').forEach(e=>{const [a,b]=e.dataset.p.split(',');e.src=(SET.d3?IMG3:IMG)[a][b];});
 }
@@ -1274,6 +1278,16 @@ function showShare(back){
   ]);
 }
 
+/* ====== 3D: বন্ধ / সোজা / বাঁকা ====== */
+const D3_OPTS=[['off','বন্ধ'],['flat','সোজা'],['tilt','বাঁকা']];
+const d3Now=()=>!SET.d3?'off':SET.tilt?'tilt':'flat';
+const d3Label=()=>X(D3_OPTS.find(o=>o[0]===d3Now())[1]);
+function show3D(back){
+  showOverlay('3D বোর্ড','',D3_OPTS.map(([k,t])=>({t:(d3Now()===k?'✓ ':'')+t,pri:d3Now()===k,fn:()=>{
+    SET.d3=k!=='off';SET.tilt=k==='tilt';saveSet();drawOpts();paintTokens();show3D(back);
+  }})).concat({t:'বন্ধ করুন',fn:back||closeOverlay}));
+}
+
 /* ====== হোমের ⋮ সেটিং মেনু ====== */
 function openSettings(){
   const sw=on=>'<i class="sw'+(on?' on':'')+'"></i>';
@@ -1282,7 +1296,7 @@ function openSettings(){
     ['Mus','🎵 মিউজিক',sw(SET.music)],
     ['Snd','🔊 সাউন্ড',sw(SET.sound)],
     ['Vib','📳 ভাইব্রেশন',sw(SET.vib)],
-    ['D3','🧊 3D বোর্ড',sw(SET.d3)],
+    ['D3','🧊 3D বোর্ড',arr(d3Label())],
     ['Lang','🌐 ভাষা',arr(SET.lang==='en'?'English':'বাংলা')],
     ['Theme','🎨 থিম',arr()],
     ['Shop','🪙 দোকান',arr(String(WAL.coins))],
@@ -1297,11 +1311,12 @@ function openSettings(){
   $('overlay').querySelectorAll('.mrow').forEach(r=>{r.onclick=async()=>{
     const k=r.dataset.k;
     if(k==='Theme')return showThemes(openSettings);
+    if(k==='D3')return show3D(openSettings);
     if(k==='Share')return showShare(openSettings);
     if(k==='About')return showAbout(openSettings);
     if(k==='Upd'){closeOverlay();toast('চেক হচ্ছে…');await checkUpdate();toast($('ver').textContent);return;}
     $('opt'+k).click();
-    if(['Mus','Snd','Vib','D3','Lang'].includes(k))openSettings();
+    if(['Mus','Snd','Vib','Lang'].includes(k))openSettings();
   };});
 }
 
@@ -1315,7 +1330,7 @@ $('optStat').onclick=showStats;
 $('optTheme').onclick=()=>showThemes();
 $('optVib').onclick=toggleVib;
 $('optShop').onclick=showShop;
-$('optD3').onclick=()=>{SET.d3=!SET.d3;saveSet();drawOpts();paintTokens();};
+$('optD3').onclick=()=>show3D();
 $('optUpd').onclick=()=>{$('ver').textContent=X('চেক হচ্ছে…');checkUpdate();};
 $('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human'){vib(55);doRoll().catch(()=>{});}};
 function showAbout(back){
@@ -1331,6 +1346,7 @@ function openMenu(){
     ['vib','📳 ভাইব্রেশন',sw(SET.vib)],
     ['lang','🌐 ভাষা',arr((SET.lang==='en'?'English':'বাংলা')+' ›')],
     ['theme','🎨 থিম',arr('›')],
+    ['d3','🧊 3D বোর্ড',arr(d3Label()+' ›')],
     ['share','📤 শেয়ার',arr('›')],
     ['about','ℹ️ সম্পর্কে',arr('›')]
   ];
@@ -1351,6 +1367,7 @@ function openMenu(){
     vib:()=>{SET.vib=!SET.vib;saveSet();drawOpts();vib(40);openMenu();},
     lang:()=>{$('optLang').click();openMenu();},
     theme:()=>showThemes(openMenu),
+    d3:()=>show3D(openMenu),
     share:()=>showShare(openMenu),
     about:()=>showAbout(openMenu)
   };
