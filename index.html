@@ -571,8 +571,9 @@ function drawBoard(c,T){
     if(T.stitch)stitch(c0+1.12,r0+1.12,3.76,3.76,1.88,col);
     for(let i=0;i<4;i++){
       const a=c0+2+(i%2)*2,b=r0+2+(i>>1)*2;
-      {let f=col,sk=T.glow?T.edge:null,sw=.06;
-      if(L){f=x.createRadialGradient(a-.2,b-.22,.05,a,b,.78);f.addColorStop(0,mix(col,0xffffff,.55));f.addColorStop(.4,col);f.addColorStop(1,mix(col,0,.4));if(!T.glow)sk=mix(col,0,.55);sw=.05;}
+      {let sk=T.glow?T.edge:null,sw=.06;
+      if(L){if(!T.glow)sk=mix(col,0,.35);sw=.05;}
+      const f=col;
       glow(col,1);circle(a,b,.72,f,sk,sw);glow(col,0);}
     }
   });
