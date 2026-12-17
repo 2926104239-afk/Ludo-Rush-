@@ -118,6 +118,15 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 .tk.back{transition:transform .4s ease-in-out}
 #turn{position:absolute;left:0;top:0;width:37.5%;height:37.5%;border:4px solid #fff;border-radius:12px;box-shadow:0 0 0 2px #000a;pointer-events:none;animation:blink 1s ease-in-out infinite alternate}
 @keyframes blink{to{opacity:.25}}
+.chips{flex-wrap:wrap}
+#bw.poly{border-radius:50%}
+#game.many .row{display:flex;justify-content:center}
+#game.many .panel{flex:0 1 calc((100% - 14px)/3);min-width:0;grid-template-columns:minmax(0,1fr) 44px;gap:2px;padding:5px}
+#game.many .av{display:none}
+#game.many .pi b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game.many .pt{font-size:10px}
+#game.many .dslot{width:44px;height:50px}
+#game.many #dice{width:44px;height:50px}
 .spark{position:absolute;left:0;top:0;width:2.2%;height:2.2%;border-radius:50%;pointer-events:none;z-index:200}
 .themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card .themes button{padding:6px;display:flex;flex-direction:column;gap:6px;align-items:center;font-size:14px}
@@ -233,10 +242,29 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 <script>
 'use strict';
 /* ====== constants ====== */
-const NAMES=['লাল','সবুজ','হলুদ','নীল'];
-const HEX=['#e63946','#2a9d5c','#f4c20d','#2f6fed'];
-const START=[0,13,26,39];
-const SAFE=new Set([0,8,13,21,26,34,39,47]);
+const NAMES=['লাল','সবুজ','হলুদ','নীল','বেগুনি','কমলা'];
+const HEX=['#e63946','#2a9d5c','#f4c20d','#2f6fed','#8e44d0','#f4731c'];
+/* বোর্ডের মাপ: N বাহু (৪, ৫ বা ৬ জন) */
+let N=4,L=52,FIN=56,START=[0,13,26,39],SAFE=new Set([0,8,13,21,26,34,39,47]);
+function setBoard(n){
+  N=n;L=13*n;FIN=L+4;START=[];SAFE=new Set();
+  for(let i=0;i<n;i++){START.push(13*i);SAFE.add(13*i);SAFE.add(13*i+8);}
+}
+/* ৫ ও ৬ জনের বোর্ডের জ্যামিতি (একক = এক ঘর, কেন্দ্র 0,0) */
+function geo(n){
+  const a=1.5/Math.tan(Math.PI/n),sn=Math.sin(Math.PI/n),R=n===5?9.7:9.9,br=(R*sn-1.62)/(1+sn),yr=R-br;
+  const ang=i=>(n===5?162:180)*Math.PI/180+i*2*Math.PI/n;
+  const at=(i,dist,side)=>{const t=ang(i);return [Math.cos(t)*dist-Math.sin(t)*side,Math.sin(t)*dist+Math.cos(t)*side];};
+  const cell=(i,k,lane)=>at(i%n,a+k+.5,lane);
+  const path=idx=>{
+    const i=Math.floor(idx/13),j=idx%13;
+    if(j<5)return {i,k:4-j,lane:1};
+    if(j<11)return {i:(i+1)%n,k:j-5,lane:-1};
+    return {i:(i+1)%n,k:5,lane:j-11};
+  };
+  const yard=i=>{const t=ang(i)+Math.PI/n;return [Math.cos(t)*yr,Math.sin(t)*yr];};
+  return {a,R,br,V:2*R+.6,ang,at,cell,path,yard};
+}
 const PATH=[
  [6,1],[6,2],[6,3],[6,4],[6,5],
  [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
@@ -262,6 +290,7 @@ const $=id=>document.getElementById(id);
 
 /* ====== state ====== */
 let CFG=['human','off','bot','off'];
+let BSIZE=4;
 let G=null, SESSION=0;
 
 function wait(ms){
@@ -277,9 +306,11 @@ function wait(ms){
 }
 
 /* ====== sound & vibration ====== */
-const SET={mode:'classic',music:true,sound:true,vib:true,d3:false,color:0,lang:'bn',level:'med',names:['','','','']};
+const SET={mode:'classic',music:true,sound:true,vib:true,d3:false,color:0,lang:'bn',level:'med',names:['','','','','',''],team6:3};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('ludoSet')||'{}'));}catch(e){}
-if(!Array.isArray(SET.names)||SET.names.length!==4)SET.names=['','','',''];
+if(!Array.isArray(SET.names))SET.names=[];
+SET.names=[0,1,2,3,4,5].map(i=>SET.names[i]||'');
+if(!(SET.color>=0&&SET.color<6))SET.color=0;
 const FR=[
 ['কম্পিউটারের সাথে','Vs Computer'],['আপনি একা, বিপক্ষে কম্পিউটার','You vs the computer'],['বন্ধুদের সাথে আড্ডা জমান','Play with your friends'],
 ['বন্ধুদের সাথে','With Friends'],['একই ফোনে পালা করে','Pass & play on one phone'],['আবার খেলুন','Play again'],['খেলুন','Play'],
@@ -303,12 +334,15 @@ const FR=[
 ['আপ-টু-ডেট ✓','Up to date ✓'],['নতুন সংস্করণ','New version'],['পাওয়া গেছে','available'],['সংস্করণ','Version'],
 ['ইন্টারনেট সমস্যা, ','No internet, '],['⬇️ ডাউনলোড হচ্ছে…','⬇️ Downloading…'],['✅ ডাউনলোড শেষ — ইনস্টল করতে ট্যাপ করুন','✅ Downloaded — tap to install'],['ডাউনলোড হয়নি — আবার ট্যাপ করুন','Download failed — tap again'],['ডেভেলপমেন্ট সংস্করণ','Dev version'],['চেক হচ্ছে…','Checking…'],
 ['🔔 নতুন আপডেট এসেছে — ট্যাপ করে ডাউনলোড করুন','🔔 Update available — tap to download']
-].sort((a,b)=>b[0].length-a[0].length);
+].concat([['বেগুনি','Purple'],['কমলা','Orange'],['৫','5'],['৬','6'],['৫ম','5th'],['৬ষ্ঠ','6th'],['দল ৩','Team 3'],
+['৩ দল (২ জন করে)','3 teams of 2'],['২ দল (৩ জন করে)','2 teams of 3'],['কতজনের বোর্ড','Board size'],
+['দল করে খেলুন। দলের সবার সব গুটি ঘরে তুললে জয়','Play in teams. Get every team piece home to win'],
+['টিম আপে ৪ বা ৬ জনই লাগবে','Team Up needs all 4 or all 6 players']]).sort((a,b)=>b[0].length-a[0].length);
 const X=s=>{s=String(s);if(SET.lang!=='en')return s;FR.forEach(p=>{s=s.split(p[0]).join(p[1]);});return s;};
 const nm=ci=>(SET.names[ci]||'').trim()||X(NAMES[ci]);
 /* player names are filled in after translation, so they are never translated */
-const fill=s=>s.replace(/\{n([0-3])\}/g,(m,i)=>nm(+i).replace(/&/g,'&amp;').replace(/</g,'&lt;'));
-const fillText=s=>s.replace(/\{n([0-3])\}/g,(m,i)=>nm(+i));
+const fill=s=>s.replace(/\{n([0-5])\}/g,(m,i)=>nm(+i).replace(/&/g,'&amp;').replace(/</g,'&lt;'));
+const fillText=s=>s.replace(/\{n([0-5])\}/g,(m,i)=>nm(+i));
 function saveSet(){try{localStorage.setItem('ludoSet',JSON.stringify(SET));}catch(e){}}
 let AC=null;
 function ac(){
@@ -397,9 +431,24 @@ function toggleVib(){SET.vib=!SET.vib;saveSet();drawOpts();vib(40);}
 const TYPES=[['human','মানুষ'],['bot','কম্পিউটার'],['off','বন্ধ']];
 function drawSetup(){
   const box=$('seats');box.innerHTML='';
-  NAMES.forEach((n,ci)=>{
+  const size=document.createElement('div');size.className='seat';size.style.setProperty('--c','var(--y)');
+  size.innerHTML='<b>'+X('কতজনের বোর্ড')+'</b>';
+  const ss=document.createElement('div');ss.className='seg';
+  [4,5,6].forEach(v=>{
+    const b=document.createElement('button');b.textContent=X(BN[v]+' জন');
+    if(BSIZE===v)b.className='on';
+    b.disabled=SET.mode==='team'&&v===5;if(b.disabled)b.style.opacity=.35;
+    b.onclick=()=>{BSIZE=v;drawSetup();};
+    ss.appendChild(b);
+  });
+  size.appendChild(ss);box.appendChild(size);
+  if(SET.mode==='team'&&BSIZE===5)BSIZE=4;
+  while(CFG.length<BSIZE)CFG.push('bot');
+  CFG.length=BSIZE;
+  if(SET.mode==='team'&&BSIZE===6)box.appendChild(teamChips(drawSetup));
+  for(let ci=0;ci<BSIZE;ci++){
     const row=document.createElement('div');row.className='seat';row.style.setProperty('--c',HEX[ci]);
-    row.innerHTML='<b>'+nm(ci)+'</b>';
+    row.innerHTML='<b></b>';row.firstChild.textContent=nm(ci);
     const seg=document.createElement('div');seg.className='seg';
     TYPES.forEach(([t,label])=>{
       const b=document.createElement('button');b.textContent=X(label);
@@ -408,11 +457,22 @@ function drawSetup(){
       seg.appendChild(b);
     });
     row.appendChild(seg);box.appendChild(row);
-  });
+  }
   const active=CFG.filter(t=>t!=='off').length;
-  const need=SET.mode==='team'?4:2;
+  const need=SET.mode==='team'?BSIZE:2;
   $('start').disabled=active<need;
-  $('hint').textContent=active<need?X(need===4?'টিম আপে ৪ জনই লাগবে':'কমপক্ষে ২ জন প্লেয়ার লাগবে'):'';
+  $('hint').textContent=active<need?X(SET.mode==='team'?'টিম আপে ৪ বা ৬ জনই লাগবে':'কমপক্ষে ২ জন প্লেয়ার লাগবে'):'';
+}
+/* ৬ জনের দল ভাগ */
+function teamChips(redraw){
+  const d=document.createElement('div');d.className='chips';d.style.cssText='--c:#1fa05a;flex-wrap:wrap';
+  [[3,'৩ দল (২ জন করে)'],[2,'২ দল (৩ জন করে)']].forEach(([v,t])=>{
+    const b=document.createElement('button');b.textContent=X(t);
+    if((SET.team6===2?2:3)===v)b.className='on';
+    b.onclick=()=>{SET.team6=v;saveSet();redraw();};
+    d.appendChild(b);
+  });
+  return d;
 }
 
 /* ====== themes: বোর্ড একবার canvas-এ আঁকা হয়, গুটি আলাদা স্তরে নড়ে ====== */
@@ -440,20 +500,52 @@ const LUX={
 };
 const THEMES=[
  {id:'marble',lux:LUX.marble,grid:'#55646e',name:'মার্বেল',page:['#0c1b22','#14303a','#27535f'],
-  col:['#e5262f','#12984a','#f5b400','#1e66e8'],frame:'#1d3440',edge:'#d9b45a',paper:'#ffffff',cell:'#ffffff',line:'#9aa8b0',rim:'#ffffff',out:'#101820',die:'#ffffff',pip:'#14202a'},
+  col:['#e5262f','#12984a','#f5b400','#1e66e8','#8e44d0','#f4731c'],frame:'#1d3440',edge:'#d9b45a',paper:'#ffffff',cell:'#ffffff',line:'#9aa8b0',rim:'#ffffff',out:'#101820',die:'#ffffff',pip:'#14202a'},
  {id:'kantha',lux:LUX.kantha,grid:'#7a5230',name:'নকশি কাঁথা',page:['#2a0f14','#47191f','#80363a'],
-  col:['#c22b35','#1f7a52','#e59a0b','#27549c'],frame:'#7c1f28',edge:'#f3e3c3',paper:'#f4e8cf',cell:'#fbf3df',line:'#a8784f',rim:'#fff8e6',out:'#2b0d0d',die:'#f9efd8',pip:'#8c1d28',stitch:true},
+  col:['#c22b35','#1f7a52','#e59a0b','#27549c','#8e44d0','#f4731c'],frame:'#7c1f28',edge:'#f3e3c3',paper:'#f4e8cf',cell:'#fbf3df',line:'#a8784f',rim:'#fff8e6',out:'#2b0d0d',die:'#f9efd8',pip:'#8c1d28',stitch:true},
  {id:'neon',lux:LUX.neon,grid:'#6272c8',name:'নিয়ন রাত',page:['#070a18','#121a34','#2d3d77'],
-  col:['#ff2f6d','#00d68f','#ffc400','#2b9dff'],frame:'#0a0f24',edge:'#38e8ff',paper:'#0e1530',cell:'#172044',line:'#4757a0',rim:'#ffffff',out:'#000000',die:'#18214a',pip:'#38e8ff',glow:true},
+  col:['#ff2f6d','#00d68f','#ffc400','#2b9dff','#8e44d0','#f4731c'],frame:'#0a0f24',edge:'#38e8ff',paper:'#0e1530',cell:'#172044',line:'#4757a0',rim:'#ffffff',out:'#000000',die:'#18214a',pip:'#38e8ff',glow:true},
  {id:'wood',grid:'#6b4421',name:'রাজকীয় কাঠ',page:['#1c1009','#35200f','#6d4a25'],
-  col:['#b7222a','#1d7a3e','#e8a80c','#1c55b0'],frame:'#5a3115',edge:'#e4bd6a',paper:'#e8c992',cell:'#f7e6c4',line:'#8a5a2b',rim:'#f0cf7a',out:'#2a1204',die:'#f3dcae',pip:'#4a2106',grain:true,lux:LUX.wood},
+  col:['#b7222a','#1d7a3e','#e8a80c','#1c55b0','#8e44d0','#f4731c'],frame:'#5a3115',edge:'#e4bd6a',paper:'#e8c992',cell:'#f7e6c4',line:'#8a5a2b',rim:'#f0cf7a',out:'#2a1204',die:'#f3dcae',pip:'#4a2106',grain:true,lux:LUX.wood},
  {id:'obsidian',lux:LUX.obsidian,grid:'#4f5c66',name:'ডিপ স্টিল',page:['#04060a','#0a1220','#14304f'],
-  col:['#0b0c10','#14306b','#98a4b0','#17a98a'],frame:'#05070b',edge:'#1fc8a4',paper:'#d3dce2',cell:'#eef2f5',line:'#7b8892',rim:'#ffffff',out:'#04060a',die:'#e9eef2',pip:'#0b1f3f'}
+  col:['#0b0c10','#14306b','#98a4b0','#17a98a','#8e44d0','#f4731c'],frame:'#05070b',edge:'#1fc8a4',paper:'#d3dce2',cell:'#eef2f5',line:'#7b8892',rim:'#ffffff',out:'#04060a',die:'#e9eef2',pip:'#0b1f3f'}
 ];
 let TH=THEMES[0];
 try{TH=THEMES.find(t=>t.id===localStorage.getItem('ludoTheme'))||THEMES[0];}catch(e){}
 function canvas(n){const c=document.createElement('canvas');c.width=c.height=n;return c;}
 
+function drawPoly(c,T,n){
+  const g=geo(n),x=c.getContext('2d'),u=c.width/g.V,h=g.V/2,Lx=T.lux;
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
+  x.setTransform(u,0,0,u,h*u,h*u);x.lineJoin=x.lineCap='round';
+  const circle=(p,r,fill,stroke,sw)=>{x.beginPath();x.arc(p[0],p[1],r,0,7);if(fill){x.fillStyle=fill;x.fill();}if(stroke){x.strokeStyle=stroke;x.lineWidth=sw;x.stroke();}};
+  const poly=(pts,fill,stroke,sw)=>{x.beginPath();pts.forEach(p=>x.lineTo(p[0],p[1]));x.closePath();if(fill){x.fillStyle=fill;x.fill();}if(stroke){x.strokeStyle=stroke;x.lineWidth=sw;x.stroke();}};
+  const grad=cols=>{const q=x.createLinearGradient(-h,-h,h,h);cols.forEach((v,i)=>q.addColorStop(i/(cols.length-1),v));return q;};
+  circle([0,0],g.R+.28,Lx?grad(Lx.fr):T.frame,Lx?grad(Lx.gold):T.edge,.14);
+  circle([0,0],g.R+.05,Lx?grad(Lx.pap):T.paper,T.edge,.06);
+  const G=T.grid||T.line;
+  for(let i=0;i<n;i++){
+    const col=T.col[i],y=g.yard(i);
+    circle(y,g.br,col,Lx?Lx.yEdge:T.rim,.1);
+    circle(y,g.br*.74,T.cell,Lx?Lx.iEdge:G,.06);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>circle([y[0]+a*g.br*.34,y[1]+b*g.br*.34],g.br*.27,col));
+  }
+  const cell=(i,k,lane,fill)=>{const d=g.a+k,s=lane*1;poly([g.at(i,d,s-.5),g.at(i,d+1,s-.5),g.at(i,d+1,s+.5),g.at(i,d,s+.5)],fill,G,.06);};
+  const star=(p,r,fill,st)=>{const pts=[];for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,q=k%2?r*.45:r;pts.push([p[0]+Math.cos(a)*q,p[1]+Math.sin(a)*q]);}poly(pts,fill,st,.06);};
+  for(let idx=0;idx<13*n;idx++){
+    const q=g.path(idx),st=idx%13===0?idx/13:-1;
+    cell(q.i,q.k,q.lane,st>=0?T.col[st]:T.cell);
+    if(st>=0||idx%13===8)star(g.cell(q.i,q.k,q.lane),.36,st>=0?'#ffffff':T.glow?T.edge:T.cell,st>=0||T.glow?null:G);
+  }
+  for(let i=0;i<n;i++){
+    for(let k=0;k<5;k++)cell(i,k,0,T.col[i]);
+    /* প্রবেশের তীর */
+    x.strokeStyle=T.col[i];x.lineWidth=.09;
+    const P=(d,s)=>g.at(i,g.a+d,s),line=(a,b)=>{x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();};
+    line(P(5.82,0),P(5.18,0));line(P(5.4,-.2),P(5.18,0));line(P(5.4,.2),P(5.18,0));
+    poly([[0,0],g.at(i,g.a,-1.5),g.at(i,g.a,1.5)],T.col[i],Lx?Lx.tri:G,.06);
+  }
+}
 function drawBoard(c,T){
   const x=c.getContext('2d'),u=c.width/16;
   x.setTransform(u,0,0,u,u/2,u/2);x.lineJoin=x.lineCap='round';
@@ -607,7 +699,8 @@ let boardPx=0;
 function buildBoard(){
   const c=$('board');
   boardPx=Math.min(1440,Math.round(Math.min(innerWidth,520)*Math.min(devicePixelRatio||1,3)));
-  c.width=c.height=boardPx;drawBoard(c,TH);
+  c.width=c.height=boardPx;if(N===4)drawBoard(c,TH);else drawPoly(c,TH,N);
+  $('bw').classList.toggle('poly',N!==4);
 }
 
 /* ====== গুটি: প্রতিটি একবার ছবি বানিয়ে রাখা হয় ====== */
@@ -660,10 +753,10 @@ function makePawn3D(T,ci,type){
 let IMG3=[];
 function paintTokens(){
   document.body.classList.toggle('d3',SET.d3);
-  if(SET.d3)IMG3=[0,1,2,3].map(ci=>[0,1,2,3].map(t=>makePawn3D(TH,ci,t)));
+  if(SET.d3)IMG3=[0,1,2,3,4,5].map(ci=>[0,1,2,3].map(t=>makePawn3D(TH,ci,t)));
   document.querySelectorAll('.tk img[data-p]').forEach(e=>{const [a,b]=e.dataset.p.split(',');e.src=(SET.d3?IMG3:IMG)[a][b];});
 }
-function buildPieces(){IMG=[0,1,2,3].map(ci=>[0,1,2,3].map(t=>makePiece(TH,ci,t)));}
+function buildPieces(){IMG=[0,1,2,3,4,5].map(ci=>[0,1,2,3].map(t=>makePiece(TH,ci,t)));}
 function pawnSVG(ci,type){return '<img alt="" data-p="'+ci+','+(type||0)+'" src="'+IMG[ci][type||0]+'" style="width:100%;height:100%;object-fit:contain">';}
 
 const PGC={};
@@ -759,20 +852,29 @@ function showThemes(back){
 
 /* ====== গুটি বসানো ও নড়ানো ====== */
 function tokenXY(ci,p,i){
-  if(p<0){const [r0,c0]=BASEQ[ci];return [c0+2+(i%2)*2,r0+2+(i>>1)*2];}
-  if(p<=50){const [r,c]=PATH[(START[ci]+p)%52];return [c+.5,r+.5];}
-  if(p<56){const [r,c]=HOME[ci][p-51];return [c+.5,r+.5];}
-  const d=[[-1,0],[0,-1],[1,0],[0,1]][ci];
-  const s=(i-1.5)*.3;
-  return [7.5+d[0]*.95+(d[0]===0?s:0),7.5+d[1]*.95+(d[1]===0?s:0)];
+  if(N===4){
+    if(p<0){const [r0,c0]=BASEQ[ci];return [c0+2+(i%2)*2,r0+2+(i>>1)*2];}
+    if(p<=50){const [r,c]=PATH[(START[ci]+p)%52];return [c+.5,r+.5];}
+    if(p<56){const [r,c]=HOME[ci][p-51];return [c+.5,r+.5];}
+    const d=[[-1,0],[0,-1],[1,0],[0,1]][ci];
+    const s=(i-1.5)*.3;
+    return [7.5+d[0]*.95+(d[0]===0?s:0),7.5+d[1]*.95+(d[1]===0?s:0)];
+  }
+  const g=geo(N);let q;
+  if(p<0){const y=g.yard(ci),o=g.br*.34;q=[y[0]+(i%2?o:-o),y[1]+(i>>1?o:-o)];}
+  else if(p<=L-2){const c=g.path((START[ci]+p)%L);q=g.cell(c.i,c.k,c.lane);}
+  else if(p<FIN)q=g.cell(ci,4-(p-(L-1)),0);
+  else q=g.at(ci,g.a*.68,(i-1.5)*.28);
+  return [q[0]+g.V/2-.5,q[1]+g.V/2-.5];
 }
 let TK={};
 function buildTokens(){
   const box=$('tokens');box.innerHTML='';TK={};
-  for(let ci=0;ci<4;ci++){
+  const w=(100/(N===4?16:geo(N).V))+'%';
+  for(let ci=0;ci<N;ci++){
     if(G.players[ci].type==='off')continue;
     for(let i=0;i<4;i++){
-      const e=document.createElement('div');e.className='tk';
+      const e=document.createElement('div');e.className='tk';e.style.width=e.style.height=w;
       e.innerHTML='<div class="sz"><i class="sh"></i><i class="ring"></i>'+pawnSVG(ci,i)+'</div>';
       e.onclick=()=>tokClick(ci,i);
       box.appendChild(e);TK[ci+':'+i]=e;
@@ -783,12 +885,12 @@ function buildTokens(){
 function render(){
   if(!G)return;
   const items=[],groups={};
-  for(let ci=0;ci<4;ci++){
+  for(let ci=0;ci<N;ci++){
     if(G.players[ci].type==='off')continue;
     G.players[ci].t.forEach((p,i)=>{
-      const [x,y]=tokenXY(ci,p,i),it={ci,i,p,x,y,sc:p<0?1.3:p===56?.7:1.12};
+      const [x,y]=tokenXY(ci,p,i),it={ci,i,p,x,y,sc:p<0?1.3:p===FIN?.7:1.12};
       items.push(it);
-      if(p>=0&&p<56){const k=x+','+y;(groups[k]=groups[k]||[]).push(it);}
+      if(p>=0&&p<FIN){const k=x+','+y;(groups[k]=groups[k]||[]).push(it);}
     });
   }
   /* এক ঘরে একাধিক গুটি থাকলে পাশাপাশি সাজানো */
@@ -841,9 +943,10 @@ function setCube(v,spin){
 function showDice(v){setCube(v,false);}
 
 /* ====== game logic ====== */
-const MODES=[['classic','ক্লাসিক','চার গুটিই আগে ঘরে তুলুন'],['team','টিম আপ','সামনাসামনি দুই রঙ এক দল। দলের আট গুটি ঘরে তুললে জয়'],['quick','কুইক','একটি গুটি বাইরে থেকে শুরু। আগে ২টি গুটি ঘরে তুললে জয়']];
-const mate=(a,b)=>G.mode==='team'&&(a+2)%4===b;
-const done=ci=>G.players[ci].t.filter(p=>p===56).length>=(G.mode==='quick'?2:4);
+const MODES=[['classic','ক্লাসিক','চার গুটিই আগে ঘরে তুলুন'],['team','টিম আপ','দল করে খেলুন। দলের সবার সব গুটি ঘরে তুললে জয়'],['quick','কুইক','একটি গুটি বাইরে থেকে শুরু। আগে ২টি গুটি ঘরে তুললে জয়']];
+const mate=(a,b)=>G.mode==='team'&&a!==b&&a%G.teams===b%G.teams;
+const teamOf=ci=>activeList().filter(c=>c%G.teams===ci%G.teams);
+const done=ci=>G.players[ci].t.filter(p=>p===FIN).length>=(G.mode==='quick'?2:4);
 function drawModes(){
   const box=$('modeChips');box.innerHTML='';
   MODES.forEach(([id,label,hint])=>{
@@ -853,32 +956,32 @@ function drawModes(){
     box.appendChild(b);
   });
 }
-function activeList(){return [0,1,2,3].filter(c=>G.players[c].type!=='off');}
+function activeList(){return G.players.map((p,i)=>i).filter(c=>G.players[c].type!=='off');}
 function who(ci){return '{n'+ci+'}'+(G.players[ci].type==='bot'?' (কম্পিউটার)':'');}
 
 function movable(ci,d){
   const t=G.players[ci].t,res=[],seen=new Set();
   t.forEach((p,i)=>{
     if(seen.has(p))return;
-    if((p<0&&d===6)||(p>=0&&p<56&&p+d<=56)){res.push(i);seen.add(p);}
+    if((p<0&&d===6)||(p>=0&&p<FIN&&p+d<=FIN)){res.push(i);seen.add(p);}
   });
   return res;
 }
 function enemyAt(ci,idx){
-  for(let cj=0;cj<4;cj++){
+  for(let cj=0;cj<N;cj++){
     if(cj===ci||mate(ci,cj)||G.players[cj].type==='off')continue;
-    if(G.players[cj].t.some(q=>q>=0&&q<=50&&(START[cj]+q)%52===idx))return true;
+    if(G.players[cj].t.some(q=>q>=0&&q<=L-2&&(START[cj]+q)%L===idx))return true;
   }
   return false;
 }
 function danger(ci,p){
-  const idx=(START[ci]+p)%52;
+  const idx=(START[ci]+p)%L;
   if(SAFE.has(idx))return false;
-  for(let cj=0;cj<4;cj++){
+  for(let cj=0;cj<N;cj++){
     if(cj===ci||mate(ci,cj)||G.players[cj].type==='off')continue;
     for(const q of G.players[cj].t){
-      if(q<0||q>50)continue;
-      const dist=(idx-(START[cj]+q)%52+52)%52;
+      if(q<0||q>L-2)continue;
+      const dist=(idx-(START[cj]+q)%L+L)%L;
       if(dist>=1&&dist<=6)return true;
     }
   }
@@ -895,41 +998,51 @@ function botPick(ci,mv,d){
 function score(ci,ti,d){
   const p=G.players[ci].t[ti],np=p<0?0:p+d;
   let s=0;
-  if(np===56)s+=100;
+  if(np===FIN)s+=100;
   if(p<0)s+=60;
-  if(np<=50){
-    const idx=(START[ci]+np)%52;
+  if(np<=L-2){
+    const idx=(START[ci]+np)%L;
     if(SAFE.has(idx))s+=15;
     else if(enemyAt(ci,idx))s+=90;
-  }else if(np<56)s+=25;
-  if(p>=0&&p<=50&&danger(ci,p))s+=30;
-  if(np<=50&&danger(ci,np))s-=30;
+  }else if(np<FIN)s+=25;
+  if(p>=0&&p<=L-2&&danger(ci,p))s+=30;
+  if(np<=L-2&&danger(ci,np))s-=30;
   return s+np*.5+Math.random();
 }
 
 function startGame(){
   SESSION++;
-  G={mode:SET.mode||'classic',players:CFG.map(t=>({type:t,t:[SET.mode==='quick'&&t!=='off'?0:-1,-1,-1,-1]})),cur:0,dice:0,phase:'busy',sixes:0,winners:[],movable:[],lvl:SET.level||'med'};
+  setBoard(CFG.length);
+  G={n:CFG.length,teams:CFG.length===6?(SET.team6===2?2:3):2,mode:SET.mode||'classic',players:CFG.map(t=>({type:t,t:[SET.mode==='quick'&&t!=='off'?0:-1,-1,-1,-1]})),cur:0,dice:0,phase:'busy',sixes:0,winners:[],movable:[],lvl:SET.level||'med'};
   show('game');
   closeOverlay();
   showDice(1);
-  buildTokens();render();
+  buildBoard();layoutPanels();buildTokens();render();
   nextTurn(-1);
 }
 
 function updateUI(msg){
   const ci=G.cur,human=G.players[ci].type==='human';
-  for(let k=0;k<4;k++){
+  for(let k=0;k<N;k++){
     const P=G.players[k],pn=$('p'+k);
     pn.style.visibility=P.type==='off'?'hidden':'visible';
     pn.classList.toggle('on',k===ci&&G.phase!=='over');
-    pn.querySelector('.pt').textContent=X((P.type==='bot'?'কম্পিউটার':'মানুষ')+(G.mode==='team'?' · '+(k%2?'দল ২':'দল ১'):''));pn.querySelector('.nm').textContent=nm(k);
-    pn.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('f',P.t[i]===56));
+    pn.querySelector('.pt').textContent=X((P.type==='bot'?'কম্পিউটার':'মানুষ')+(G.mode==='team'?' · '+['দল ১','দল ২','দল ৩'][k%G.teams]:''));pn.querySelector('.nm').textContent=nm(k);
+    pn.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('f',P.t[i]===FIN));
     const w=G.winners.indexOf(k);
-    pn.querySelector('.rk').textContent=w>=0?' '+['🥇','🥈','🥉','🏅'][w]:'';
+    pn.querySelector('.rk').textContent=w>=0?' '+['🥇','🥈','🥉','🏅','🏅','🏅'][w]:'';
   }
-  const [r0,c0]=BASEQ[ci];
-  $('turn').style.transform='translate('+((c0+.5)/6*100)+'%,'+((r0+.5)/6*100)+'%)';
+  const tn=$('turn').style;
+  if(N===4){
+    const [r0,c0]=BASEQ[ci];
+    tn.left=tn.top=tn.width=tn.height=tn.borderRadius='';
+    tn.transform='translate('+((c0+.5)/6*100)+'%,'+((r0+.5)/6*100)+'%)';
+  }else{
+    const g=geo(N),y=g.yard(ci);
+    tn.transform='none';tn.borderRadius='50%';
+    tn.width=tn.height=(2*g.br/g.V*100)+'%';
+    tn.left=((y[0]-g.br+g.V/2)/g.V*100)+'%';tn.top=((y[1]-g.br+g.V/2)/g.V*100)+'%';
+  }
   $('turn').classList.toggle('hidden',G.phase==='over');
   $('p'+ci).querySelector('.dslot').appendChild($('dice'));
   $('dice').style.setProperty('--c',HEX[ci]);
@@ -939,7 +1052,7 @@ function updateUI(msg){
   else if(G.phase==='roll')$('msg').textContent=fillText(X(human?'{n'+ci+'} — ডাইসে ট্যাপ করুন':'{n'+ci+'} (কম্পিউটার) ভাবছে…'));
 }
 
-function saveGame(){try{localStorage.setItem('ludoSave',JSON.stringify({mode:G.mode,players:G.players.map(p=>({type:p.type,t:p.t})),cur:G.cur,winners:G.winners,lvl:G.lvl}));}catch(e){}}
+function saveGame(){try{localStorage.setItem('ludoSave',JSON.stringify({n:G.n,teams:G.teams,mode:G.mode,players:G.players.map(p=>({type:p.type,t:p.t})),cur:G.cur,winners:G.winners,lvl:G.lvl}));}catch(e){}}
 function hasSave(){try{return !!localStorage.getItem('ludoSave');}catch(e){return false;}}
 function clearSave(){try{localStorage.removeItem('ludoSave');}catch(e){}}
 function resumeGame(){
@@ -947,14 +1060,15 @@ function resumeGame(){
   if(!d||!d.players)return;
   SESSION++;
   SET.mode=d.mode||'classic';saveSet();
-  G={mode:SET.mode,players:d.players.map(p=>({type:p.type,t:p.t.slice()})),cur:d.cur,dice:0,phase:'roll',sixes:0,winners:d.winners||[],movable:[],lvl:d.lvl||'med'};
+  setBoard(d.players.length);
+  G={n:d.players.length,teams:d.teams||2,mode:SET.mode,players:d.players.map(p=>({type:p.type,t:p.t.slice()})),cur:d.cur,dice:0,phase:'roll',sixes:0,winners:d.winners||[],movable:[],lvl:d.lvl||'med'};
   CFG=G.players.map(p=>p.type);
-  show('game');closeOverlay();showDice(1);buildTokens();render();updateUI();
+  show('game');closeOverlay();showDice(1);buildBoard();layoutPanels();buildTokens();render();updateUI();
   if(G.players[G.cur].type==='bot')botTurn();
 }
 function nextTurn(from){
   let ci=from;
-  do{ci=(ci+1)%4;}while(G.players[ci].type==='off'||G.winners.includes(ci));
+  do{ci=(ci+1)%N;}while(G.players[ci].type==='off'||G.winners.includes(ci));
   G.cur=ci;G.sixes=0;G.phase='roll';G.movable=[];saveGame();
   render();updateUI();
   if(G.players[ci].type==='bot')botTurn();
@@ -997,10 +1111,10 @@ function tokClick(ci,ti){
 const calm=()=>window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 function burst(ci,p,i){
   if(calm())return;
-  const [x,y]=tokenXY(ci,p,i),box=$('bw'),u=box.clientWidth/16;
+  const [x,y]=tokenXY(ci,p,i),box=$('bw'),V=N===4?16:geo(N).V,u=box.clientWidth/V;
   for(let k=0;k<10;k++){
     const a=k*Math.PI/5,e=document.createElement('i');e.className='spark';
-    e.style.cssText='left:'+(x+.5)*6.25+'%;top:'+(y+.5)*6.25+'%;background:'+(k%2?'#f7b801':HEX[ci]);
+    e.style.cssText='left:'+(x+.5)*100/V+'%;top:'+(y+.5)*100/V+'%;background:'+(k%2?'#f7b801':HEX[ci]);
     box.appendChild(e);
     e.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+Math.cos(a)*u*1.4+'px,'+Math.sin(a)*u*1.4+'px)',opacity:0}],{duration:450,easing:'ease-out',fill:'forwards'}).onfinish=()=>e.remove();
   }
@@ -1009,7 +1123,7 @@ function confetti(){
   if(calm())return;
   for(let k=0;k<50;k++){
     const e=document.createElement('i');
-    e.style.cssText='position:fixed;top:-14px;width:8px;height:13px;z-index:50;pointer-events:none;left:'+Math.random()*100+'vw;background:'+HEX[k%4];
+    e.style.cssText='position:fixed;top:-14px;width:8px;height:13px;z-index:50;pointer-events:none;left:'+Math.random()*100+'vw;background:'+HEX[k%N];
     document.body.appendChild(e);
     e.animate([{transform:'translate(0,0) rotate(0deg)'},{transform:'translate('+(Math.random()*120-60)+'px,105vh) rotate('+(360+Math.random()*720)+'deg)'}],
       {duration:1600+Math.random()*1200,delay:Math.random()*500,easing:'ease-in',fill:'forwards'}).onfinish=()=>e.remove();
@@ -1024,14 +1138,14 @@ async function moveToken(ci,ti,d){
   else for(let s=0;s<d;s++){P.t[ti]++;render();hop(ci,ti,150);await wait(135);SFX.step();await wait(30);}
   let captured=false;const hit=[];
   const p=P.t[ti];
-  if(p<=50){
-    const idx=(START[ci]+p)%52;
+  if(p<=L-2){
+    const idx=(START[ci]+p)%L;
     if(!SAFE.has(idx)){
-      for(let cj=0;cj<4;cj++){
+      for(let cj=0;cj<N;cj++){
         if(cj===ci||mate(ci,cj)||G.players[cj].type==='off')continue;
         const T=G.players[cj].t;
         for(let k=0;k<4;k++){
-          if(T[k]>=0&&T[k]<=50&&(START[cj]+T[k])%52===idx){hit.push([T,k]);captured=true;}
+          if(T[k]>=0&&T[k]<=L-2&&(START[cj]+T[k])%L===idx){hit.push([T,k]);captured=true;}
         }
       }
     }
@@ -1044,8 +1158,8 @@ async function moveToken(ci,ti,d){
     hit.forEach(([T,k])=>{T[k]=-1;});
     render();await wait(420);
     els.forEach(e=>e.classList.remove('back'));
-  }else if(p===56)SFX.home();
-  return {captured,finished:p===56};
+  }else if(p===FIN)SFX.home();
+  return {captured,finished:p===FIN};
 }
 
 async function doMove(ci,ti,d){
@@ -1057,7 +1171,7 @@ async function doMove(ci,ti,d){
     updateUI('{n'+ci+'} সব গুটি ঘরে তুলেছে!');
     await wait(1400);
     if(G.mode==='quick')return endGame();
-    if(G.mode==='team'){if(G.winners.includes((ci+2)%4)){recordStat(ci);return endGame();}}
+    if(G.mode==='team'){if(teamOf(ci).every(c=>G.winners.includes(c))){recordStat(ci);return endGame();}}
     else if(activeList().filter(c=>!G.winners.includes(c)).length<=1)return endGame();
     return nextTurn(ci);
   }
@@ -1118,11 +1232,11 @@ function endGame(){
   const sum=c=>G.players[c].t.reduce((a,p)=>a+p+1,0);
   if(G.mode==='quick')left.sort((a,b)=>sum(b)-sum(a));
   let order=G.winners.concat(left);
-  const medal=['১ম','২য়','৩য়','৪র্থ'];
+  const medal=['১ম','২য়','৩য়','৪র্থ','৫ম','৬ষ্ঠ'];
   const rows=order.map((c,k)=>'<div style="--c:'+HEX[c]+'"><i></i><span>'+medal[k]+' — '+who(c)+'</span></div>').join('');
   let body='<div class="rank">'+rows+'</div>';
   if(G.mode==='team'){
-    const last=G.winners[G.winners.length-1],team=[last%2,last%2+2];
+    const team=teamOf(G.winners[G.winners.length-1]);
     body='<div class="rank">'+team.map(c=>'<div style="--c:'+HEX[c]+'"><i></i><span>'+who(c)+'</span></div>').join('')+'</div>';
   }
   body+='<div class="made">Made by <b>BAKIR</b></div>';
@@ -1231,10 +1345,13 @@ $('updX').onclick=()=>{$('upd').classList.add('hidden');document.documentElement
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('upd').classList.contains('hidden'))checkUpdate();});
 
 /* ====== home & panels ====== */
-const BN={1:'১',2:'২',3:'৩',4:'৪'};
-const SOLO_CFG={1:['human','off','bot','off'],2:['human','bot','bot','off'],3:['human','bot','bot','bot']};
-const FR_CFG={2:['human','off','human','off'],3:['human','human','human','off'],4:['human','human','human','human']};
+const BN={1:'১',2:'২',3:'৩',4:'৪',5:'৫',6:'৬'};
+const SOLO_CFG={1:['human','off','bot','off'],2:['human','bot','bot','off'],3:['human','bot','bot','bot'],4:['human','bot','bot','bot','bot'],5:['human','bot','bot','bot','bot','bot']};
+const FR_CFG={2:['human','off','human','off'],3:['human','human','human','off'],4:['human','human','human','human'],5:['human','human','human','human','human'],6:['human','human','human','human','human','human']};
 let SOLO=1,FRIENDS=2;
+const soloN=()=>SET.mode==='team'?(SOLO===5?5:3):SOLO;
+const frN=()=>SET.mode==='team'?(FRIENDS===6?6:4):FRIENDS;
+function myColor(){return SET.color<Math.max(4,soloN()+1)?SET.color:0;}
 function show(id){
   ['home','custom','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
   if(id==='home')drawHome();
@@ -1278,18 +1395,19 @@ function drawMe(){
     box=document.createElement('div');box.id='meBox';box.style.cssText='margin:0 0 8px';
     box.innerHTML='<input id="meName" maxlength="12" autocomplete="off" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:inherit;font:inherit"><div id="meCol" style="display:flex;gap:12px;margin-top:8px"></div>';
     $('soloChips').parentNode.insertBefore(box,$('soloChips'));
-    $('meName').oninput=e=>{SET.names[SET.color]=e.target.value;$('n'+SET.color).value=e.target.value;saveSet();};
+    $('meName').oninput=e=>{SET.names[myColor()]=e.target.value;$('n'+myColor()).value=e.target.value;saveSet();};
   }
-  $('meName').value=SET.names[SET.color]||'';
+  const me=myColor(),cnt=Math.max(4,soloN()+1);
+  $('meName').value=SET.names[me]||'';
   $('meName').placeholder=X('আপনার নাম');
   const row=$('meCol');row.innerHTML='';
-  HEX.forEach((h,ci)=>{
+  HEX.slice(0,cnt).forEach((h,ci)=>{
     const b=document.createElement('button');b.setAttribute('aria-label',X(NAMES[ci]));
-    b.style.cssText='width:36px;height:36px;padding:0;border-radius:50%;color:#fff;font-weight:700;background:'+h+';border:3px solid '+(ci===SET.color?'#fff':'transparent');
-    b.textContent=ci===SET.color?'✓':'';
+    b.style.cssText='width:32px;height:32px;padding:0;border-radius:50%;color:#fff;font-weight:700;background:'+h+';border:3px solid '+(ci===me?'#fff':'transparent');
+    b.textContent=ci===me?'✓':'';
     b.onclick=()=>{
-      const n=SET.names,o=SET.color,t=n[o];n[o]=n[ci];n[ci]=t;SET.color=ci;saveSet();
-      for(let k=0;k<4;k++)$('n'+k).value=n[k]||'';
+      const n=SET.names,o=myColor(),t=n[o];n[o]=n[ci];n[ci]=t;SET.color=ci;saveSet();
+      for(let k=0;k<6;k++)$('n'+k).value=n[k]||'';
       drawMe();
     };
     row.appendChild(b);
@@ -1298,40 +1416,54 @@ function drawMe(){
 function drawHome(){
   drawMe();
   drawModes();drawLevels();$('goResume').classList.toggle('hidden',!hasSave());
-  [['soloChips',[1,2,3],()=>SOLO,v=>{SOLO=v;}],['frChips',[2,3,4],()=>FRIENDS,v=>{FRIENDS=v;}]].forEach(c=>{
+  let tb=$('team6Box');if(tb)tb.remove();
+  if(SET.mode==='team'&&(soloN()===5||frN()===6)){
+    tb=teamChips(drawHome);tb.id='team6Box';$('modeHint').after(tb);
+  }
+  [['soloChips',[1,2,3,4,5],soloN,v=>{SOLO=v;},[3,5]],['frChips',[2,3,4,5,6],frN,v=>{FRIENDS=v;},[4,6]]].forEach(c=>{
     const box=$(c[0]);box.innerHTML='';
     c[1].forEach(v=>{
       const b=document.createElement('button');b.textContent=X(BN[v]+' জন');
-      if((SET.mode==='team'?(c[0]==='soloChips'?3:4):c[2]())===v)b.className='on';
-      b.disabled=SET.mode==='team'&&v!==(c[0]==='soloChips'?3:4);if(b.disabled)b.style.opacity=.35;
+      if(c[2]()===v)b.className='on';
+      b.disabled=SET.mode==='team'&&!c[4].includes(v);if(b.disabled)b.style.opacity=.35;
       b.onclick=()=>{c[3](v);drawHome();};
       box.appendChild(b);
     });
   });
 }
 function buildPanels(){
-  [[0,'rowT'],[1,'rowT'],[3,'rowB'],[2,'rowB']].forEach(x=>{
-    const ci=x[0],d=document.createElement('div');
+  for(let ci=0;ci<6;ci++){
+    const d=document.createElement('div');
     d.className='panel';d.id='p'+ci;d.style.setProperty('--c',HEX[ci]);
     d.innerHTML='<div class="av">'+pawnSVG(ci)+'</div><div class="pi"><b><span class="nm"></span><span class="rk"></span></b><span class="pt"></span><div class="dots"><i></i><i></i><i></i><i></i></div></div><div class="dslot"></div>';
-    $(x[1]).appendChild(d);
-  });
+    $('rowT').appendChild(d);
+  }
+  layoutPanels();
+}
+/* বোর্ডে ঘরের অবস্থান অনুযায়ী প্যানেল সাজানো */
+function layoutPanels(){
+  const rows={4:[[0,1],[3,2]],5:[[0,1,2],[4,3]],6:[[0,1,2],[5,4,3]]}[N];
+  const park=$('rowT');
+  for(let ci=0;ci<6;ci++){$('p'+ci).classList.toggle('hidden',ci>=N);park.appendChild($('p'+ci));}
+  rows.forEach((r,k)=>r.forEach(ci=>$(k?'rowB':'rowT').appendChild($('p'+ci))));
+  $('game').classList.toggle('many',N>4);
 }
 const quick=c=>{CFG=c.slice();ac();startGame();};
 $('goResume').onclick=resumeGame;
 $('goSolo').onclick=()=>{
-  const c=[];SOLO_CFG[SET.mode==='team'?3:SOLO].forEach((t,i)=>{c[(i+SET.color)%4]=t;});
+  const c=[];const a=SOLO_CFG[soloN()],me=myColor();
+  a.forEach((t,i)=>{c[(i+me)%a.length]=t;});
   quick(c);
 };
-$('goFr').onclick=()=>quick(FR_CFG[SET.mode==='team'?4:FRIENDS]);
-$('goCustom').onclick=()=>{drawSetup();show('custom');};
+$('goFr').onclick=()=>quick(FR_CFG[frN()]);
+$('goCustom').onclick=()=>{BSIZE=CFG.length;drawSetup();show('custom');};
 $('customBack').onclick=()=>show('home');
 $('sndBtn').onclick=toggleSnd;
 $('optRules').onclick=()=>showOverlay('নিয়ম','<div class="rules">• ৬ পড়লে গুটি বের হয়, আবার চাল পাওয়া যায়।<br>• প্রতিপক্ষের গুটি কাটলে বা নিজের গুটি ঘরে তুললে আবার চাল।<br>• ★ চিহ্নিত ঘরে গুটি কাটা যায় না।<br>• পরপর তিনবার ৬ পড়লে চাল বাতিল।<br>• ঘরে তুলতে ঠিক সংখ্যার চাল লাগে।<br>• প্রতিটি রঙের চার গুটি: রাজা, রানী, মন্ত্রী ও নৌকা।</div>',[{t:'বুঝেছি',pri:true,fn:closeOverlay}]);
 
 function buildNames(){
   const box=$('ng');box.innerHTML='';
-  for(let ci=0;ci<4;ci++){
+  for(let ci=0;ci<6;ci++){
     const l=document.createElement('label');l.style.setProperty('--c',HEX[ci]);
     l.innerHTML='<input id="n'+ci+'" maxlength="12" autocomplete="off">';
     box.appendChild(l);
@@ -1341,7 +1473,7 @@ function buildNames(){
 }
 function applyLang(){
   document.querySelectorAll('.tx').forEach(e=>{if(e.dataset.bn===undefined)e.dataset.bn=e.textContent;e.textContent=X(e.dataset.bn);});
-  for(let ci=0;ci<4;ci++)$('n'+ci).placeholder=X(NAMES[ci]);
+  for(let ci=0;ci<6;ci++)$('n'+ci).placeholder=X(NAMES[ci]);
   document.documentElement.lang=SET.lang;
   drawSetup();drawHome();drawOpts();
   if(G&&G.players&&G.cur!==undefined)updateUI();
