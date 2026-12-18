@@ -251,6 +251,7 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 #cfg{position:fixed;inset:0;z-index:25;background:#000a;display:flex;align-items:flex-end;justify-content:center}
 #cfg .sheet{width:100%;max-width:460px;max-height:88dvh;overflow-y:auto;background:#0e2f6e;border:2px solid #f7b801;border-bottom:0;border-radius:22px 22px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .sh-h{display:flex;align-items:center;justify-content:space-between}.sh-h h3{margin:0;font-size:20px}
+#cfg[data-t="1"] #modeCard{display:none}
 #cfg[data-m=solo] .only-fr,#cfg[data-m=fr] .only-solo{display:none}
 #sgLayer{position:fixed;inset:0;z-index:27;background:#12303a}
 #slLayer{position:fixed;inset:0;z-index:27;background:#0e2f6e}
@@ -286,7 +287,7 @@ button.bk{flex:none;width:46px;height:42px;padding:0;display:inline-flex;align-i
   </div>
   <div class="tiles t3">
     <button class="tile is-soon" id="tOnline" data-soon><span class="ic">🌍</span><span class="lb"><span class="i18n " data-bn="অনলাইন" data-en="ONLINE">অনলাইন</span></span><span class="i18n cs" data-bn="শীঘ্রই আসছে" data-en="Coming Soon">শীঘ্রই আসছে</span></button>
-    <button class="tile is-soon" id="tTeam" data-soon><span class="ic">⚔️</span><span class="lb"><span class="i18n " data-bn="টিম আপ" data-en="TEAM UP">টিম আপ</span></span><span class="i18n cs" data-bn="শীঘ্রই আসছে" data-en="Coming Soon">শীঘ্রই আসছে</span></button>
+    <button class="tile" id="tTeam"><span class="ic">⚔️</span><span class="lb"><span class="i18n " data-bn="টিম আপ" data-en="TEAM UP">টিম আপ</span></span></button>
     <button class="tile is-soon" id="tFriends" data-soon><span class="ic">❤️</span><span class="lb"><span class="i18n " data-bn="বন্ধুরা" data-en="FRIENDS">বন্ধুরা</span></span><span class="i18n cs" data-bn="শীঘ্রই আসছে" data-en="Coming Soon">শীঘ্রই আসছে</span></button>
   </div>
   <div class="tiles t2">
@@ -316,7 +317,7 @@ button.bk{flex:none;width:46px;height:42px;padding:0;display:inline-flex;align-i
   <div id="cfg" class="hidden" data-m="solo">
     <div class="sheet">
       <div class="sh-h"><h3 id="cfgT" class="i18n" data-bn="" data-en=""></h3><button class="ib" id="cfgX" aria-label="বন্ধ">✕</button></div>
-      <section class="card2 names"><h2 class="tx">খেলার ধরন</h2><div class="chips" id="modeChips" style="--c:#1fa05a"></div><p class="hint" id="modeHint"></p></section>
+      <section class="card2 names" id="modeCard"><h2 class="tx">খেলার ধরন</h2><div class="chips" id="modeChips" style="--c:#1fa05a"></div><p class="hint" id="modeHint"></p></section>
       <section class="card2 only-solo" style="--c:#e5383b"><h2 class="tx">কম্পিউটারের সাথে</h2><p class="tx">আপনি একা, বিপক্ষে কম্পিউটার</p><div class="chips" id="soloChips"></div><div class="chips" id="lvChips"></div><button class="go tx" id="goSolo">খেলুন</button></section>
       <section class="card2 only-fr" style="--c:#2d6fe3"><h2 class="tx">বন্ধুদের সাথে</h2><p class="tx">একই ফোনে পালা করে</p><div class="chips" id="frChips"></div><button class="go tx" id="goFr">খেলুন</button></section>
       <section class="card2 names only-fr"><h2 class="tx">খেলোয়াড়ের নাম</h2><div class="ng" id="ng"></div></section>
@@ -1071,7 +1072,7 @@ const teamOf=ci=>activeList().filter(c=>c%G.teams===ci%G.teams);
 const done=ci=>G.players[ci].t.filter(p=>p===FIN).length>=(G.mode==='quick'?2:4);
 function drawModes(){
   const box=$('modeChips');box.innerHTML='';
-  MODES.forEach(([id,label,hint])=>{
+  MODES.filter(m=>m[0]!=='team').forEach(([id,label,hint])=>{
     const b=document.createElement('button');b.textContent=X(label);
     if(SET.mode===id){b.className='on';$('modeHint').textContent=X(hint);}
     b.onclick=()=>{SET.mode=id;saveSet();drawHome();drawSetup();};
@@ -1677,7 +1678,7 @@ function drawHome(){
   drawModes();drawLevels();$('goResume').classList.toggle('hidden',!hasSave());
   let tb=$('team6Box');if(tb)tb.remove();
   if(SET.mode==='team'&&(soloN()===5||frN()===6)){
-    tb=teamChips(drawHome);tb.id='team6Box';$('modeHint').after(tb);
+    tb=teamChips(drawHome);tb.id='team6Box';$('modeCard').after(tb);
   }
   [['soloChips',[1,2,3,4,5],soloN,v=>{SOLO=v;},[3,5]],['frChips',[2,3,4,5,6],frN,v=>{FRIENDS=v;},[4,6]]].forEach(c=>{
     const box=$(c[0]);box.innerHTML='';
@@ -1744,14 +1745,27 @@ function drawTop(){
   try{const c=$('coinV');if(!c)return;c.textContent=WAL.coins;
     $('avt').innerHTML=pawnSVG(myColor(),0);i18n();}catch(e){}
 }
-function openCfg(m){
-  $('cfg').dataset.m=m;
-  const T=$('cfgT');T.dataset.bn=m==='solo'?'কম্পিউটারের সাথে':'পাস এন প্লে';T.dataset.en=m==='solo'?'VS Computer':'Pass N Play';
+let TEAMCTX=false;
+function openCfg(m,team){
+  TEAMCTX=!!team;
+  if(team)SET.mode='team';else if(SET.mode==='team')SET.mode='classic';
+  saveSet();
+  $('cfg').dataset.m=m;$('cfg').dataset.t=team?'1':'0';
+  const T=$('cfgT'),solo=m==='solo';
+  T.dataset.bn=(team?'টিম আপ · ':'')+(solo?'কম্পিউটারের সাথে':team?'বন্ধুদের সাথে':'পাস এন প্লে');
+  T.dataset.en=(team?'Team Up · ':'')+(solo?'Vs Computer':team?'With Friends':'Pass N Play');
   drawHome();$('cfg').classList.remove('hidden');
 }
 function closeCfg(){const c=$('cfg');if(c)c.classList.add('hidden');}
 $('tComp').onclick=()=>openCfg('solo');
 $('tPass').onclick=()=>openCfg('fr');
+$('tTeam').onclick=()=>{
+  showOverlay('টিম আপ','<div class="rules">'+X('দল করে খেলুন। দলের সবার সব গুটি ঘরে তুললে জয়')+'</div>',[
+    {t:'🤖 কম্পিউটারের সাথে',pri:true,fn:()=>{closeOverlay();openCfg('solo',true);}},
+    {t:'🤝 বন্ধুদের সাথে',fn:()=>{closeOverlay();openCfg('fr',true);}},
+    {t:'বন্ধ করুন',fn:closeOverlay}
+  ]);
+};
 $('cfgX').onclick=closeCfg;
 $('cfg').onclick=e=>{if(e.target===$('cfg'))closeCfg();};
 $('cartBtn').onclick=$('coinPlus').onclick=()=>showShop();
