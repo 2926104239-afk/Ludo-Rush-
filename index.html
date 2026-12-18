@@ -612,9 +612,25 @@ function applyPerks(){
   window.DSKIN=(D&&D.bg)?D:null;
   try{const f=$('slFrame');if(f&&f.contentWindow.__dskin)f.contentWindow.__dskin();}catch(e){}
 }
+/* মালিক মোড: যেকোনো প্রিমিয়াম পর্দার শিরোনামে ৭ বার দ্রুত চাপ দিলে চালু/বন্ধ (থিম, ডাইস, ফ্রেম, দোকান) */
+function ownerTap(h,again){
+  if(!h)return;
+  if(OWNER)h.textContent+=' 🔑';
+  let n=0,t0=0;
+  h.onclick=()=>{
+    const now=Date.now();n=now-t0<1500?n+1:1;t0=now;
+    if(n>=7){
+      n=0;OWNER=!OWNER;
+      try{localStorage.setItem('ludoOwner',OWNER?'1':'0');}catch(e){}
+      toast(OWNER?'🔑 মালিক মোড চালু — সব থিম খোলা':'মালিক মোড বন্ধ');
+      drawOpts();applyPerks();again();
+    }
+  };
+}
 function showPerks(kind,back){
   const P=PERK[kind];
   showOverlay(P.n,'<div class="rules">💎 স্টোন: '+(WAL.gems||0)+'</div>',[{t:'বন্ধ করুন',fn:back||closeOverlay}]);
+  ownerTap($('overlay').querySelector('h2'),()=>showPerks(kind,back));
   const grid=document.createElement('div');grid.className='themes';
   P.L.forEach(T=>{
     const o=pOwn(kind,T),cur=pSel(kind)===T.id,b=document.createElement('button'),pv=document.createElement('div');
@@ -693,6 +709,7 @@ function showGems(){
     {t:'⚫ প্রিমিয়াম ষোলো গুটি থিম',fn:()=>{TGAME='sg';showThemes(showGems);}},
     {t:'বন্ধ করুন',fn:showShop}
   ]);
+  ownerTap($('overlay').querySelector('h2'),showGems);
 }
 ['sl','sg'].forEach(g=>{const T=GTH[g].L.find(t=>t.id===gSel(g));if(T&&!gOwn(g,T))try{localStorage.removeItem(GTH[g].k);}catch(e){}});
 function pvSVG(g,T){
@@ -1370,18 +1387,7 @@ function showThemes(back){
   });
   card.insertBefore(tb,grid);
   /* মালিক মোড: থিমের শিরোনামে ৭ বার দ্রুত চাপ দিলে চালু/বন্ধ হয় (কয়েন বা কেনা থিম বদলায় না) */
-  const h=card.querySelector('h2');
-  if(OWNER)h.textContent+=' 🔑';
-  let n=0,t0=0;
-  h.onclick=()=>{
-    const now=Date.now();n=now-t0<1500?n+1:1;t0=now;
-    if(n>=7){
-      n=0;OWNER=!OWNER;
-      try{localStorage.setItem('ludoOwner',OWNER?'1':'0');}catch(e){}
-      toast(OWNER?'🔑 মালিক মোড চালু — সব থিম খোলা':'মালিক মোড বন্ধ');
-      drawOpts();showThemes(back);
-    }
-  };
+  ownerTap(card.querySelector('h2'),()=>showThemes(back));
 }
 
 /* ====== গুটি বসানো ও নড়ানো ====== */
