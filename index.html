@@ -1951,6 +1951,7 @@ function cardFile(c){return new Promise(res=>{try{const W=1080,cv=document.creat
   x.font='800 80px sans-serif';x.fillText(c.t,W/2,700);
   x.font='600 44px sans-serif';x.fillStyle='#cfe0ff';x.fillText(c.s,W/2,790);
   x.fillStyle='#f7b801';x.fillRect(190,880,700,120);x.fillStyle='#2a1600';x.font='800 50px sans-serif';x.fillText(c.b,W/2,958);
+  x.fillStyle='#ffd24a';x.font='700 38px sans-serif';x.fillText(SET.lang==='en'?'Developer: Sheikh Muhammad Bakir':'ডেভেলপার: শেখ মোহাম্মদ বাকির',W/2,1048);
   cv.toBlob(bl=>res(bl?new File([bl],'ludo-rush.png',{type:'image/png'}):null),'image/png');}catch(e){res(null);}});}
 async function sysShare(text,card){
   const url=shareUrl();
@@ -1964,8 +1965,8 @@ async function sysShare(text,card){
 function showShare(back,ctx){
   const url=shareUrl(),en=SET.lang==='en',e=encodeURIComponent,
     text=(ctx&&ctx.text)||(en
-      ?'🎲 Ludo Rush — 5 favourite games in ONE app!\n\n🎲 Ludo  🐍 Snakes & Ladders  ⚫ Sixteen Guti  ♟️ Chess  🎯 Carrom\n\n✨ Stunning 3D boards & pieces\n🤖 Play vs computer or with friends\n📵 Works offline • 🆓 Free\n\n🔥 Download now and let\'s play — let\'s see who wins! 👇'
-      :'🎲 Ludo Rush — এক অ্যাপেই ৫টি সেরা খেলা!\n\n🎲 লুডু  🐍 সাপ-লুডু  ⚫ ষোলো গুটি  ♟️ দাবা  🎯 ক্যারাম\n\n✨ দারুণ ৩ডি বোর্ড ও গুটি\n🤖 কম্পিউটার বা বন্ধুদের সাথে খেলুন\n📵 ইন্টারনেট ছাড়াই চলে • 🆓 একদম ফ্রি\n\n🔥 এখনই ডাউনলোড করুন, আমার সাথে খেলুন — দেখি কে জেতে! 👇'),
+      ?'🎲 Ludo Rush — 5 favourite games in ONE app!\n\n🎲 Ludo  🐍 Snakes & Ladders  ⚫ Sixteen Guti  ♟️ Chess  🎯 Carrom\n\n✨ Stunning 3D boards & pieces\n🤖 Play vs computer or with friends\n📵 Works offline • 🆓 Free\n👨‍💻 Developer: Sheikh Muhammad Bakir\n\n🔥 Download now and let\'s play — let\'s see who wins! 👇'
+      :'🎲 Ludo Rush — এক অ্যাপেই ৫টি সেরা খেলা!\n\n🎲 লুডু  🐍 সাপ-লুডু  ⚫ ষোলো গুটি  ♟️ দাবা  🎯 ক্যারাম\n\n✨ দারুণ ৩ডি বোর্ড ও গুটি\n🤖 কম্পিউটার বা বন্ধুদের সাথে খেলুন\n📵 ইন্টারনেট ছাড়াই চলে • 🆓 একদম ফ্রি\n👨‍💻 ডেভেলপার: শেখ মোহাম্মদ বাকির (Sheikh Muhammad Bakir)\n\n🔥 এখনই ডাউনলোড করুন, আমার সাথে খেলুন — দেখি কে জেতে! 👇'),
     card=(ctx&&ctx.card)||{em:'🎲🐍♟️🎯',fs:170,t:en?'5 Games in 1 App':'এক অ্যাপে ৫টি খেলা',s:en?'Ludo • Snakes • Guti • Chess • Carrom':'লুডু • সাপ-লুডু • ষোলো গুটি • দাবা • ক্যারাম',b:en?'Free · Play offline':'ফ্রি · ইন্টারনেট ছাড়াই'};
   const bonus=WAL.shd!==today();
   showOverlay(ctx?'🏆 বন্ধুকে চ্যালেঞ্জ করুন':'শেয়ার করুন',bonus?'<div class="rules">🎁 আজকের প্রথম শেয়ারে <b>🪙 +30</b> বোনাস!</div>':'',[
