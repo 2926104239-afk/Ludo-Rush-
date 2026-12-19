@@ -44,6 +44,7 @@ jobs:
         run: |
           npm install
           npm install @capacitor/app@^7.0.0
+          npm install @capacitor/share@^7.0.0 @capacitor/filesystem@^7.0.0
 
       - name: Set app name
         run: |
