@@ -170,7 +170,9 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Ludo Rush build ${{ github.run_number }}
-          files: android/app/build/outputs/apk/release/Ludo.apk
+          files: |
+            android/app/build/outputs/apk/release/Ludo.apk
+            www/index.html
           make_latest: true
 
       - name: Publish version info
@@ -181,7 +183,16 @@ jobs:
           git init -q -b release-info
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          echo '{"build":${{ github.run_number }},"url":"https://github.com/${{ github.repository }}/releases/download/build-${{ github.run_number }}/Ludo.apk"}' > version.json
+          # নেটিভ অংশ (Java, কনফিগ, আইকন, বিল্ড ফাইল) বদলেছে কিনা নিজে থেকে ধরা হয়
+          NH=$(cd "$GITHUB_WORKSPACE" && cat MainActivity.java capacitor.config.json package.json icon-res.zip .github/workflows/build.yml 2>/dev/null | sha256sum | cut -c1-16)
+          PNH=""; PMIN=""
+          if git fetch -q "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" release-info:prev 2>/dev/null; then
+            PV=$(git show prev:version.json 2>/dev/null || true)
+            PNH=$(echo "$PV" | sed -n 's/.*"nh":"\([0-9a-f]*\)".*/\1/p')
+            PMIN=$(echo "$PV" | sed -n 's/.*"min":\([0-9]*\).*/\1/p')
+          fi
+          if [ -n "$PNH" ] && [ "$PNH" = "$NH" ] && [ -n "$PMIN" ]; then MIN=$PMIN; else MIN=${{ github.run_number }}; fi
+          echo '{"build":${{ github.run_number }},"url":"https://github.com/${{ github.repository }}/releases/download/build-${{ github.run_number }}/Ludo.apk","web":"https://github.com/${{ github.repository }}/releases/download/build-${{ github.run_number }}/index.html","min":'"$MIN"',"nh":"'"$NH"'"}' > version.json
           cat version.json
           git add version.json
           git commit -q -m "build ${{ github.run_number }}"
