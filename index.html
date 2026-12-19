@@ -2026,11 +2026,11 @@ $('menuBtn').onclick=openMenu;$('backBtn').onclick=onBack;
 /* ====== auto update (filled in by the GitHub build) ====== */
 const APP_BUILD=0;
 const APP_REPO="";
-let updUrl='',updBuild=0;
+let updUrl='',updBuild=0,updWeb='';
 async function latestInfo(){
   try{
     const r=await fetch('https://raw.githubusercontent.com/'+APP_REPO+'/release-info/version.json?t='+(Date.now()/60000|0));
-    if(r.ok){const j=await r.json();return {n:parseInt(j.build,10),url:j.url};}
+    if(r.ok){const j=await r.json();return {n:parseInt(j.build,10),url:j.url,web:j.web||'',min:parseInt(j.min,10)||0};}
   }catch(e){}
   const r=await fetch('https://api.github.com/repos/'+APP_REPO+'/releases/latest');
   if(!r.ok)throw r.status;
@@ -2045,7 +2045,10 @@ async function checkUpdate(){
   try{
     const info=await latestInfo();
     if(!(info.n>APP_BUILD)){note(base+' · আপ-টু-ডেট ✓');return;}
-    updBuild=info.n;
+    updBuild=info.n;updWeb='';
+    if(info.web&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Updater&&AppP){
+      try{const nb=parseInt((await AppP.getInfo()).build,10)||0;if(nb>=(info.min||0))updWeb=info.web;}catch(e){}
+    }
     updUrl=info.url||('https://github.com/'+APP_REPO+'/releases/latest/download/Ludo.apk');
     note(base+' · নতুন সংস্করণ '+info.n+' পাওয়া গেছে');
     $('upd').classList.remove('hidden');
@@ -2060,6 +2063,7 @@ $('updGo').onclick=async()=>{
   dlBusy=true;
   const b=$('updGo'),label=t=>{b.textContent=X(t);};
   b.disabled=true;label('⬇️ ডাউনলোড হচ্ছে…');
+  if(updWeb){try{await up.ota({url:updWeb,build:updBuild});return;}catch(e){}}   /* সফল হলে অ্যাপ নিজেই নতুন ওয়েব অংশে রিলোড হয়; ব্যর্থ হলে APK পদ্ধতি */
   let sub;
   try{
     sub=await up.addListener('progress',e=>{label('⬇️ ডাউনলোড হচ্ছে… '+e.percent+'%');});
@@ -2464,6 +2468,7 @@ $('sdice3').innerHTML='<div class="dfl"><div class="sc">'+[1,2,3,4,5,6].map(v=>'
 heroPawns();
 const endSplash=()=>{$('splash').classList.add('out');setTimeout(()=>$('splash').classList.add('hidden'),500);};
 setTimeout(endSplash,3300);$('splash').onclick=endSplash;buildPanels();buildNames();applyLang();checkUpdate();
+setTimeout(()=>{try{const u=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Updater;if(u)u.confirm().catch(()=>{});}catch(e){}},5000);
 </script>
 </body>
 </html>
