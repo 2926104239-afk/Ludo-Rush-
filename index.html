@@ -1957,6 +1957,21 @@ async function sysShare(text,card){
   const url=shareUrl();
   try{
     const f=card?await cardFile(card):null;
+    /* ১) অ্যাপের ভেতরে (Android): নেটিভ Share প্লাগইন — ছবিসহ */
+    const CP=window.Capacitor&&Capacitor.Plugins;
+    if(CP&&CP.Share){
+      try{
+        let uri=null;
+        if(f&&CP.Filesystem){
+          const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f);});
+          const w=await CP.Filesystem.writeFile({path:'ludo-rush-share.png',data:b64,directory:'CACHE'});
+          uri=w&&w.uri;
+        }
+        await CP.Share.share(Object.assign({title:'Ludo Rush',text:text+'\n'+url,dialogTitle:'Ludo Rush'},uri?{files:[uri]}:{}));
+        shareReward();return true;
+      }catch(e){if(/cancel/i.test(String((e&&(e.message||e.errorMessage))||e)))return true;}
+    }
+    /* ২) ব্রাউজার: Web Share */
     if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:text+'\n'+url});shareReward();return true;}
     if(navigator.share){await navigator.share({text:text+'\n'+url});shareReward();return true;}
   }catch(e){if(e&&e.name==='AbortError')return true;}
