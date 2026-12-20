@@ -2020,13 +2020,24 @@ const TRACK_URL='https://script.google.com/macros/s/AKfycbwFHKZa9RsFD3YgUp5z1jSn
 let TRK={};try{TRK=JSON.parse(localStorage.getItem('ludoTrack'))||{};}catch(e){}
 const saveTrk=()=>{try{localStorage.setItem('ludoTrack',JSON.stringify(TRK));}catch(e){}};
 const trackOn=()=>!!(TRACK_URL&&APP_BUILD);
+let trkBusy=false,trkTry=0,trkTimer=null;
+function retryTrack(){                    /* ব্যর্থ হলে নিজে থেকেই আবার চেষ্টা (৫ সেকেন্ড থেকে বাড়তে বাড়তে সর্বোচ্চ ৫ মিনিট) */
+  clearTimeout(trkTimer);
+  trkTimer=setTimeout(sendTrack,Math.min(5000*Math.pow(2,trkTry++),300000));
+}
+function kickTrack(){trkTry=0;sendTrack();}   /* নেট আসা / অ্যাপে ফেরা / খোলার সময় ডাকা হয় */
 function sendTrack(){
-  if(!trackOn()||!TRK.name)return;
+  if(!trackOn()||!TRK.name||trkBusy)return;
   const m=navigator.userAgent.match(/Android ([\d.]+);\s*([^;)]+?)(?:\s+Build\/|[;)])/)||[];
   const sig=[TRK.name,APP_BUILD,new Date().toDateString()].join('|');
   if(TRK.sent===sig)return;               /* দিনে একবারই */
-  fetch(TRACK_URL,{method:'POST',mode:'no-cors',body:JSON.stringify({id:TRK.id,name:TRK.name,model:m[2]||'',android:m[1]||'',build:APP_BUILD})})
-    .then(()=>{TRK.sent=sig;saveTrk();}).catch(()=>{});
+  trkBusy=true;
+  const ctl=window.AbortController?new AbortController():null;
+  const to=setTimeout(()=>{try{ctl&&ctl.abort();}catch(e){}},15000);   /* ঝুলে থাকলে ১৫ সেকেন্ডে বাতিল */
+  fetch(TRACK_URL,{method:'POST',mode:'no-cors',signal:ctl?ctl.signal:undefined,body:JSON.stringify({id:TRK.id,name:TRK.name,model:m[2]||'',android:m[1]||'',build:APP_BUILD})})
+    .then(()=>{TRK.sent=sig;saveTrk();trkTry=0;})
+    .catch(()=>{retryTrack();})            /* নেট নেই → পরে আবার */
+    .then(()=>{clearTimeout(to);trkBusy=false;});
 }
 let nameGate=false;                       /* নাম না দেওয়া পর্যন্ত বক্স বন্ধ হয় না */
 function askName(){
@@ -2037,15 +2048,17 @@ function askName(){
       if(n.length<2)return toast('নাম লিখুন');
       TRK.name=n;
       TRK.id=TRK.id||Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-      saveTrk();nameGate=false;closeOverlay();sendTrack();
+      saveTrk();nameGate=false;closeOverlay();kickTrack();
     }}
   ]);
   const i=document.createElement('input');i.id='trkName';i.maxLength=30;i.autocomplete='off';i.placeholder=X('আপনার নাম');
   i.style.cssText='padding:12px;border-radius:10px;border:1px solid var(--ln);background:#0f242c;color:var(--tx);font:inherit;user-select:text;-webkit-user-select:text';
   const c=$('overlay').firstChild;c.insertBefore(i,c.lastChild);
 }
-setTimeout(()=>{if(trackOn()){if(TRK.name)sendTrack();else askName();}},3600);
-window.addEventListener('online',sendTrack);
+setTimeout(()=>{if(trackOn()){if(TRK.name)kickTrack();else askName();}},3600);
+window.addEventListener('online',kickTrack);
+window.addEventListener('focus',kickTrack);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)kickTrack();});
 
 /* ====== হোমের ⋮ সেটিং মেনু ====== */
 function openSettings(){
