@@ -326,7 +326,7 @@ button.bk{flex:none;width:44px;height:44px;padding:0;display:inline-flex;align-i
     <button class="tile" id="tPass"><span class="ic">🤝</span><span class="lb"><span class="i18n " data-bn="পাস এন প্লে" data-en="PASS N PLAY">পাস এন প্লে</span></span></button>
   </div>
   <div class="tiles t3">
-    <button class="tile is-soon" id="tOnline" data-soon><span class="ic">🌍</span><span class="lb"><span class="i18n " data-bn="অনলাইন" data-en="ONLINE">অনলাইন</span></span><span class="i18n cs" data-bn="শীঘ্রই আসছে" data-en="Coming Soon">শীঘ্রই আসছে</span></button>
+    <button class="tile" id="tOnline"><span class="ic">🌍</span><span class="lb"><span class="i18n " data-bn="অনলাইন" data-en="ONLINE">অনলাইন</span></span></button>
     <button class="tile" id="tTeam"><span class="ic">⚔️</span><span class="lb"><span class="i18n " data-bn="টিম আপ" data-en="TEAM UP">টিম আপ</span></span></button>
     <button class="tile" id="tFriends"><span class="ic">❤️</span><span class="lb"><span class="i18n " data-bn="বন্ধুরা" data-en="FRIENDS">বন্ধুরা</span></span></button>
   </div>
@@ -452,10 +452,10 @@ function wait(ms){
   return new Promise((res,rej)=>{
     const go=()=>{
       if(SESSION!==s)return rej('stop');
-      if(G&&G.phase!=='over'&&!$('overlay').classList.contains('hidden'))return setTimeout(go,200);
+      if(G&&!G.net&&G.phase!=='over'&&!$('overlay').classList.contains('hidden'))return setTimeout(go,200);
       res();
     };
-    setTimeout(go,ms);
+    setTimeout(go,G&&G.net&&G.net.fast?0:ms);
   });
 }
 
@@ -505,7 +505,7 @@ function botAssign(){
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   G.players.forEach(p=>{if(p.type==='bot'&&p.bi==null)p.bi=pool.length?pool.pop():Math.floor(Math.random()*BOTP.length);});
 }
-const nm=ci=>(SET.names[ci]||'').trim()||botNm(ci)||X(NAMES[ci]);
+const nm=ci=>(G&&G.net&&G.net.names[ci])||(SET.names[ci]||'').trim()||botNm(ci)||X(NAMES[ci]);
 /* player names are filled in after translation, so they are never translated */
 const fill=s=>s.replace(/\{n([0-5])\}/g,(m,i)=>nm(+i).replace(/&/g,'&amp;').replace(/</g,'&lt;'));
 const fillText=s=>s.replace(/\{n([0-5])\}/g,(m,i)=>nm(+i));
@@ -517,6 +517,7 @@ function ac(){
   return AC;
 }
 function tone(f,t0,dur,type,vol,slide){
+  if(G&&G.net&&G.net.fast)return;
   if(!SET.sound)return;
   const a=ac();if(!a)return;
   const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();
@@ -528,7 +529,7 @@ function tone(f,t0,dur,type,vol,slide){
   o.connect(g);g.connect(a.destination);
   o.start(t);o.stop(t+dur+.03);
 }
-function vib(p){if(SET.vib&&navigator.vibrate){try{navigator.vibrate(p);}catch(e){}}}
+function vib(p){if(!(G&&G.net&&G.net.fast)&&SET.vib&&navigator.vibrate){try{navigator.vibrate(p);}catch(e){}}}
 const SFX={
   tick(){tone(190+Math.random()*130,0,.06,'triangle',.14);},
   land(){tone(170,0,.12,'sine',.22,80);},
@@ -1512,7 +1513,7 @@ function render(){
   items.forEach(it=>{
     const e=TK[it.ci+':'+it.i];if(!e)return;
     const P=G.players[it.ci];
-    const can=G.phase==='move'&&it.ci===G.cur&&G.movable.some(m=>P.t[m]===it.p);
+    const can=G.phase==='move'&&it.ci===G.cur&&netLocal(it.ci)&&G.movable.some(m=>P.t[m]===it.p);
     const tr='translate3d('+(it.x*100).toFixed(1)+'%,'+(it.y*100).toFixed(1)+'%,0)';
     if(e.style.transform!==tr)e.style.transform=tr;
     const sz=e.firstChild,s='scale('+it.sc.toFixed(2)+')';
@@ -1685,13 +1686,15 @@ function updateUI(msg){
   $('turn').classList.toggle('hidden',G.phase==='over');
   $('p'+ci).querySelector('.dslot').appendChild($('dice'));
   $('dice').style.setProperty('--c',HEX[ci]);
-  $('dice').disabled=!(G.phase==='roll'&&human);
-  $('dice').classList.toggle('ready',G.phase==='roll'&&human);
+  const mine=human&&netLocal(ci)&&!(G.net&&G.net.sending);
+  $('dice').disabled=!(G.phase==='roll'&&mine);
+  $('dice').classList.toggle('ready',G.phase==='roll'&&mine);
   if(msg!==undefined)$('msg').textContent=fillText(X(msg));
+  else if(G.phase==='roll'&&!netLocal(ci))$('msg').textContent=nm(ci)+X('-এর পালা');
   else if(G.phase==='roll')$('msg').textContent=fillText(X(human?'{n'+ci+'} — ডাইসে ট্যাপ করুন':'{n'+ci+'} (কম্পিউটার) ভাবছে…'));
 }
 
-function saveGame(){if(G&&G.tn)return;try{localStorage.setItem('ludoSave',JSON.stringify({n:G.n,teams:G.teams,mode:G.mode,players:G.players.map(p=>({type:p.type,t:p.t,bi:p.bi})),cur:G.cur,winners:G.winners,lvl:G.lvl}));}catch(e){}}
+function saveGame(){if(G&&(G.tn||G.net))return;try{localStorage.setItem('ludoSave',JSON.stringify({n:G.n,teams:G.teams,mode:G.mode,players:G.players.map(p=>({type:p.type,t:p.t,bi:p.bi})),cur:G.cur,winners:G.winners,lvl:G.lvl}));}catch(e){}}
 function hasSave(){try{return !!localStorage.getItem('ludoSave');}catch(e){return false;}}
 function clearSave(){try{localStorage.removeItem('ludoSave');}catch(e){}}
 function resumeGame(){
@@ -1717,10 +1720,10 @@ function botTurn(){
   wait(500).then(doRoll).catch(()=>{});
 }
 
-async function doRoll(){
+async function doRoll(forced){
   if(G.phase!=='roll')return;
   G.phase='busy';updateUI();
-  const d=1+Math.floor(Math.random()*6);
+  const d=forced||1+Math.floor(Math.random()*6);
   setCube(d,true);
   for(const gap of [60,70,85,100,125,160]){SFX.tick();await wait(gap);}
   SFX.land();
@@ -1737,7 +1740,7 @@ async function doRoll(){
     return doMove(ci,pick,d);
   }
   G.phase='move';G.movable=mv;
-  render();updateUI('একটি গুটি বেছে নিন');
+  render();updateUI(netLocal(ci)?'একটি গুটি বেছে নিন':'অপেক্ষা…');
 }
 
 function tokClick(ci,ti){
@@ -1745,6 +1748,7 @@ function tokClick(ci,ti){
   const t=G.players[ci].t;
   const rep=G.movable.find(m=>t[m]===t[ti]);
   if(rep===undefined)return;
+  if(G.net){if(netLocal(ci))netSend({k:'m',c:ci,t:rep});return;}
   doMove(ci,rep,G.dice).catch(()=>{});
 }
 
@@ -1866,6 +1870,7 @@ function showFriends(back){
   });
 }
 function recordStat(winner){
+  if(G.net)return;
   if(recordFriends(winner))return;
   const humans=activeList().filter(c=>G.players[c].type==='human');
   if(humans.length!==1||activeList().length<2)return;
@@ -1906,12 +1911,13 @@ function showOverlay(title,body,btns){
 }
 function closeOverlay(){$('overlay').classList.add('hidden');}
 function backToSetup(){
+  if(G&&G.net&&G.net===NET)netLeave();
   if(G&&G.tn){if(G.phase!=='over'&&TN.on){TN={on:false,st:0};saveTN();toast('টুর্নামেন্ট ছেড়ে দিয়েছেন');}G.tn=false;}
   SESSION++;closeOverlay();
   show('home');
 }
 function endGame(){
-  G.phase='over';clearSave();
+  G.phase='over';if(G.net){netForget();netBar();}else clearSave();
   if(G.tn)return tourEnd();
   const left=activeList().filter(c=>!G.winners.includes(c));
   const sum=c=>G.players[c].t.reduce((a,p)=>a+p+1,0);
@@ -1926,7 +1932,7 @@ function endGame(){
   }
   body+='<div class="made">Made by <b>BAKIR</b></div>';
   showOverlay(G.mode==='team'?'বিজয়ী দল':'খেলা শেষ',body,[
-    {t:'আবার খেলুন',pri:true,fn:startGame},
+    ...(G.net?[]:[{t:'আবার খেলুন',pri:true,fn:startGame}]),
     ...(G.fb?[{t:'🏅 বন্ধুদের তালিকা',fn:()=>showFriends(endGame)}]:[]),
     {t:'সেটআপে ফিরুন',fn:backToSetup}
   ]);
@@ -2108,7 +2114,9 @@ $('optVib').onclick=toggleVib;
 $('optShop').onclick=showShop;
 $('optD3').onclick=()=>show3D();
 $('optUpd').onclick=()=>{$('ver').textContent=X('চেক হচ্ছে…');checkUpdate();};
-$('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human'){vib(55);doRoll().catch(()=>{});}};
+$('dice').onclick=()=>{if(G&&G.phase==='roll'&&G.players[G.cur].type==='human'){
+  if(G.net){if(netLocal(G.cur)&&netIdle()){vib(55);netSend({k:'r',c:G.cur,d:1+Math.floor(Math.random()*6)});}return;}
+  vib(55);doRoll().catch(()=>{});}};
 function showAbout(back){
   const v=(typeof APP_BUILD!=='undefined'&&APP_BUILD)?('সংস্করণ '+APP_BUILD):'ডেভেলপমেন্ট সংস্করণ';
   showOverlay('সম্পর্কে','<div class="about"><div class="al">🎲</div><b>Ludo Rush</b><span>'+v+'</span><span style="margin-top:10px">ডেভেলপার</span><b>Sheikh Muhammad Bakir</b></div>',[{t:'বন্ধ করুন',pri:true,fn:back||closeOverlay}]);
@@ -2129,7 +2137,7 @@ function openMenu(){
   const body='<button class="pri" id="mResume">খেলা চালিয়ে যান</button><div class="mgrp">'+
     rows.map(r=>'<div class="mrow" role="button" data-k="'+r[0]+'"><span>'+r[1]+'</span>'+r[2]+'</div>').join('')+'</div>';
   showOverlay('মেনু',body,[
-    {t:'নতুন খেলা (একই প্লেয়ার)',fn:G&&G.tn?()=>toast('টুর্নামেন্টে নতুন করে শুরু করা যায় না'):startGame},
+    {t:'নতুন খেলা (একই প্লেয়ার)',fn:G&&G.net?()=>toast('অনলাইন খেলায় নতুন করে শুরু করা যায় না'):G&&G.tn?()=>toast('টুর্নামেন্টে নতুন করে শুরু করা যায় না'):startGame},
     {t:'সেটআপে ফিরুন',fn:backToSetup}
   ]);
   const o=$('overlay');
@@ -2229,6 +2237,7 @@ const AppP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins
 let lastBack=0;
 function onBack(){
   if(nameGate){if(AppP)AppP.exitApp();return;}   /* নাম না দিয়ে ভেতরে ঢোকা যাবে না */
+  if(NET&&!NET.started){netLeave();closeOverlay();return;}
   if(!$('overlay').classList.contains('hidden')){closeOverlay();return;}
   if(!$('cfg').classList.contains('hidden')){closeCfg();return;}
   if(!$('chLayer').classList.contains('hidden')){let h=false;try{h=$('chFrame').contentWindow.__chBack();}catch(e){}if(!h)closeCH();return;}
@@ -2237,7 +2246,7 @@ function onBack(){
   if(!$('crLayer').classList.contains('hidden')){let h=false;try{h=$('crFrame').contentWindow.__crBack();}catch(e){}if(!h)closeCR();return;}
   if(!$('game').classList.contains('hidden')){
     if(G&&G.phase==='over'){backToSetup();return;}
-    showOverlay('খেলা ছেড়ে বের হবেন?',G&&G.tn?'<div class="rules">টুর্নামেন্ট চলছে। এখন বের হলে বাদ পড়বেন।</div>':'',[{t:'না, খেলুন',pri:true,fn:closeOverlay},{t:'মেনুতে ফিরুন',fn:backToSetup}]);
+    showOverlay('খেলা ছেড়ে বের হবেন?',G&&G.net?'<div class="rules">অনলাইন খেলা চলছে। এখন বের হলে বাদ পড়বেন।</div>':G&&G.tn?'<div class="rules">টুর্নামেন্ট চলছে। এখন বের হলে বাদ পড়বেন।</div>':'',[{t:'না, খেলুন',pri:true,fn:closeOverlay},{t:'মেনুতে ফিরুন',fn:backToSetup}]);
     return;
   }
   if(!$('custom').classList.contains('hidden')){show('home');return;}
@@ -2388,6 +2397,241 @@ $('chestBtn').onclick=()=>{const m=claimDaily();toast(m===null?'✓ কাল �
 $('helpBtn').onclick=()=>$('optRules').click();
 $('navInv').onclick=()=>showThemes();
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-soon]');if(b)toast(SET.lang==='en'?'🚧 Coming soon':'🚧 শীঘ্রই আসছে');});
+
+
+/* ====== অনলাইন: রুম কোড দিয়ে খেলা (Firebase) ====== */
+const FB_CFG={
+  apiKey:"AIzaSyCqbDQcVtYDb3plUKOo4nwtV7DOOhzXrcQ",
+  authDomain:"ludo-rush-bakir.firebaseapp.com",
+  databaseURL:"https://ludo-rush-bakir-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"ludo-rush-bakir",
+  appId:"1:532066206220:web:6ef8b9c025c5bbf6736429"
+};
+const FB_VER='12.19.0';
+const NET_V=1;                 /* খেলার নিয়ম বদলালে এই সংখ্যা বাড়াতে হবে */
+const NET_DROP_MS=90000;       /* এতক্ষণ নেট না থাকলে খেলোয়াড় বাদ */
+let NET=null,netUid='',netSdk=null,netBusy=false;
+FR.push(
+  ['অনলাইন খেলা','Play online'],['বন্ধুর সাথে রুম কোড দিয়ে খেলুন','Play with friends using a room code'],
+  ['রুম তৈরি করুন (ক্লাসিক)','Create room (Classic)'],['রুম তৈরি করুন (কুইক)','Create room (Quick)'],['কোড দিয়ে যোগ দিন','Join with code'],
+  ['আগের খেলায় ফিরুন','Rejoin last game'],['৬ সংখ্যার রুম কোড','6-digit room code'],['রুম কোড','Room code'],['কোড পাঠান','Send code'],
+  ['খেলা শুরু করুন','Start game'],['অন্তত ২ জন লাগবে','Need at least 2 players'],['হোস্ট খেলা শুরু করবেন, অপেক্ষা করুন…','Waiting for the host to start…'],
+  ['বের হয়ে যান','Leave'],['সংযোগ হচ্ছে…','Connecting…'],['সংযোগ হলো না। নেট দেখে আবার চেষ্টা করুন','Could not connect. Check your internet'],
+  ['এই কোডে কোনো রুম নেই','No room with this code'],['রুম ভরে গেছে','Room is full'],['খেলা আগেই শুরু হয়ে গেছে','Game already started'],
+  ['দুজনের অ্যাপ ভার্সন আলাদা। অ্যাপ আপডেট করুন','App versions differ. Please update'],['হোস্ট রুম বন্ধ করেছেন','The host closed the room'],
+  ['চালটি পাঠানো গেল না, আবার চেষ্টা করুন','Move was not sent, try again'],['নেট নেই, আবার যোগ করা হচ্ছে…','Offline, reconnecting…'],
+  ['-এর নেট নেই, অপেক্ষা করা হচ্ছে…',' is offline, waiting…'],[' খেলা থেকে বাদ পড়েছেন',' left the game'],
+  ['আপনি খেলা থেকে বাদ পড়েছেন','You were removed from the game'],['অনলাইন খেলায় নতুন করে শুরু করা যায় না','Cannot restart an online game'],
+  ['অনলাইন খেলা চলছে। এখন বের হলে বাদ পড়বেন।','Online game in progress. Leaving now forfeits.'],
+  [' — আপনি',' — you'],['অপেক্ষা…','Waiting…'],['-এর পালা','’s turn'],['আপনার নাম লিখুন','Enter your name'],['হোমে ফিরুন','Back home']
+);
+const netLocal=ci=>!(G&&G.net)||ci===G.net.seat;
+function netLoad(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load'));};document.head.appendChild(s);});}
+const netTimeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms||15000))]);
+/* SDK শুধু "অনলাইন" চাপলে নামে, তাই অফলাইন খেলা আগের মতোই থাকে */
+async function netInit(){
+  if(!window.firebase||!window.firebase.database){
+    const base='https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-';
+    if(!window.firebase)await netTimeout(netLoad(base+'app-compat.js'));
+    await netTimeout(Promise.all([netLoad(base+'auth-compat.js'),netLoad(base+'database-compat.js')]));
+  }
+  if(!netSdk){if(!firebase.apps.length)firebase.initializeApp(FB_CFG);netSdk=firebase;}
+  const au=netSdk.auth();
+  const u=await netTimeout(new Promise(res=>{const off=au.onAuthStateChanged(x=>{setTimeout(()=>off(),0);res(x);});}));
+  netUid=u?u.uid:(await netTimeout(au.signInAnonymously())).user.uid;
+}
+const netRef=p=>netSdk.database().ref('rooms/'+NET.code+(p?'/'+p:''));
+const netSaved=()=>{try{const s=JSON.parse(localStorage.getItem('ludoNet'));return s&&Date.now()-s.t<6*3600000?s:null;}catch(e){return null;}};
+const netForget=()=>{try{localStorage.removeItem('ludoNet');}catch(e){}};
+const netName=()=>{let n='';try{n=localStorage.getItem('ludoNetName')||'';}catch(e){}return n||TRK.name||SET.names[0]||'';};
+function netInput(id,ph,val,max,num){
+  const i=document.createElement('input');i.id=id;i.maxLength=max;i.autocomplete='off';i.placeholder=X(ph);i.value=val||'';
+  if(num)i.inputMode='numeric';
+  i.style.cssText='width:100%;box-sizing:border-box;margin:4px 0;padding:12px;border-radius:10px;border:1px solid var(--ln);background:#0f242c;color:var(--tx);font:inherit;user-select:text;-webkit-user-select:text';
+  const c=$('overlay').firstChild;c.insertBefore(i,c.lastChild);return i;
+}
+function netMenu(){
+  if(NET)netLeave();
+  const s=netSaved();
+  showOverlay('অনলাইন খেলা','<div class="rules">বন্ধুর সাথে রুম কোড দিয়ে খেলুন</div>',[
+    ...(s?[{t:'আগের খেলায় ফিরুন',pri:true,fn:()=>netGo(()=>netRejoin(s))}]:[]),
+    {t:'রুম তৈরি করুন (ক্লাসিক)',pri:!s,fn:()=>netGo(n=>netCreate('classic',n),true)},
+    {t:'রুম তৈরি করুন (কুইক)',fn:()=>netGo(n=>netCreate('quick',n),true)},
+    {t:'কোড দিয়ে যোগ দিন',fn:()=>{const code=$('netCode').value.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g,'');if(code.length!==6)return toast('৬ সংখ্যার রুম কোড');netGo(n=>netJoin(code,n),true);}},
+    {t:'বন্ধ করুন',fn:closeOverlay}
+  ]);
+  netInput('netNm','আপনার নাম',netName(),12);
+  netInput('netCode','৬ সংখ্যার রুম কোড','',6,true);
+}
+async function netGo(job,needName){
+  if(netBusy)return;
+  let n='';
+  if(needName){n=$('netNm').value.trim().slice(0,12);if(n.length<2)return toast('আপনার নাম লিখুন');try{localStorage.setItem('ludoNetName',n);}catch(e){}}
+  netBusy=true;ac();toast('সংযোগ হচ্ছে…');
+  try{await netInit();await netTimeout(job(n));}
+  catch(e){console.warn(e);netStop();toast('সংযোগ হলো না। নেট দেখে আবার চেষ্টা করুন');}
+  netBusy=false;
+}
+async function netCreate(mode,name){
+  for(let k=0;k<5;k++){
+    const code=String(100000+Math.floor(Math.random()*900000));
+    const r=await netSdk.database().ref('rooms/'+code).transaction(cur=>cur===null?{v:NET_V,host:netUid,mode,state:'lobby',ts:Date.now(),seats:{0:{u:netUid,n:name,on:true}}}:undefined,undefined,false);
+    if(r.committed)return netAttach(code,0,mode,netUid);
+  }
+  throw new Error('nocode');
+}
+async function netJoin(code,name){
+  const room=(await netSdk.database().ref('rooms/'+code).once('value')).val();
+  if(!room)return toast('এই কোডে কোনো রুম নেই');
+  if(room.v!==NET_V)return toast('দুজনের অ্যাপ ভার্সন আলাদা। অ্যাপ আপডেট করুন');
+  const seats=room.seats||{},mine=[0,1,2,3].find(i=>seats[i]&&seats[i].u===netUid);
+  if(mine!==undefined&&!seats[mine].left)return netAttach(code,mine,room.mode,room.host);
+  if(room.state!=='lobby')return toast('খেলা আগেই শুরু হয়ে গেছে');
+  if(!seats[0])return toast('হোস্ট রুম বন্ধ করেছেন');
+  for(const i of [2,1,3]){       /* দুজন হলে মুখোমুখি রঙ */
+    if(seats[i])continue;
+    const r=await netSdk.database().ref('rooms/'+code+'/seats/'+i).transaction(cur=>cur===null?{u:netUid,n:name,on:true}:undefined,undefined,false);
+    if(r.committed)return netAttach(code,i,room.mode,room.host);
+  }
+  toast('রুম ভরে গেছে');
+}
+async function netRejoin(s){
+  const room=(await netSdk.database().ref('rooms/'+s.code).once('value')).val();
+  const seat=room&&room.seats&&room.seats[s.seat];
+  if(!seat||seat.u!==netUid||seat.left){netForget();return toast('এই কোডে কোনো রুম নেই');}
+  if(room.v!==NET_V)return toast('দুজনের অ্যাপ ভার্সন আলাদা। অ্যাপ আপডেট করুন');
+  netAttach(s.code,s.seat,room.mode,room.host);
+}
+function netOn(ref,ev,fn){ref.on(ev,fn,e=>{console.warn(e);});NET.offs.push(()=>ref.off(ev,fn));}
+function netAttach(code,seat,mode,host){
+  NET={code,seat,mode,host,seats:{},state:'lobby',order:'',started:false,buf:[],next:0,sending:false,fast:false,names:[],off:{},online:true,offs:[],timers:[]};
+  const me=NET;
+  try{localStorage.setItem('ludoNet',JSON.stringify({code,seat,t:Date.now()}));}catch(e){}
+  netOn(netSdk.database().ref('.info/connected'),'value',s=>{
+    if(NET!==me)return;
+    me.online=!!s.val();
+    if(me.online){const r=netRef('seats/'+seat+'/on');r.onDisconnect().set(false);r.set(true).catch(()=>{});}
+    netBar();
+  });
+  netOn(netRef('seats'),'value',s=>{
+    if(NET!==me)return;
+    const v=s.val()||{};me.seats={};[0,1,2,3].forEach(i=>{if(v[i])me.seats[i]=v[i];});
+    if(!me.started){
+      if(!me.seats[0]){netLeave();closeOverlay();return toast('হোস্ট রুম বন্ধ করেছেন');}
+      netLobby();netMaybeStart();
+    }else netBar();
+  });
+  netOn(netRef('order'),'value',s=>{if(NET!==me)return;me.order=s.val()||'';netMaybeStart();});
+  netOn(netRef('state'),'value',s=>{if(NET!==me)return;me.state=s.val()||me.state;netMaybeStart();});
+}
+function netLobby(){
+  if(!NET||NET.started)return;
+  const isHost=NET.seat===0,ids=Object.keys(NET.seats),ready=ids.length>=2&&ids.every(i=>NET.seats[i].on);
+  showOverlay('রুম কোড','<div style="font-size:38px;font-weight:800;letter-spacing:6px;text-align:center;user-select:text;-webkit-user-select:text">'+NET.code+'</div><div id="netList" style="margin:8px 0"></div>'+(isHost?'':'<div class="rules">হোস্ট খেলা শুরু করবেন, অপেক্ষা করুন…</div>'),[
+    ...(isHost?[{t:ready?'খেলা শুরু করুন':'অন্তত ২ জন লাগবে',pri:ready,fn:()=>{
+      if(!ready)return toast('অন্তত ২ জন লাগবে');
+      netRef().update({order:ids.join(','),state:'play'}).catch(()=>toast('সংযোগ হলো না। নেট দেখে আবার চেষ্টা করুন'));
+    }}]:[]),
+    {t:'কোড পাঠান',pri:!ready,fn:()=>{const t='🎲 Ludo Rush — '+X('রুম কোড')+': '+NET.code;
+      if(navigator.share)navigator.share({text:t}).catch(()=>{});else copyText(t).then(()=>toast('✓ '+NET.code),()=>{});}},
+    {t:'বের হয়ে যান',fn:()=>{netLeave();closeOverlay();}}
+  ]);
+  ids.forEach(i=>{
+    const d=document.createElement('div');d.style.cssText='padding:6px 0;font-weight:700;color:'+HEX[i];
+    d.textContent=(NET.seats[i].on?'● ':'○ ')+NET.seats[i].n+(+i===NET.seat?X(' — আপনি'):'');
+    $('netList').appendChild(d);
+  });
+}
+function netMaybeStart(){
+  if(!NET||NET.started||NET.state!=='play'||!NET.order)return;
+  const order=NET.order.split(',').map(Number);
+  if(!order.every(i=>NET.seats[i]))return;                  /* সিটের তথ্য এখনো আসেনি */
+  if(!order.includes(NET.seat)){netLeave();closeOverlay();return toast('খেলা আগেই শুরু হয়ে গেছে');}
+  NET.started=true;
+  order.forEach(i=>{NET.names[i]=NET.seats[i].n;});
+  SESSION++;setBoard(4);
+  G={n:4,teams:2,mode:NET.mode==='quick'?'quick':'classic',players:[0,1,2,3].map(i=>{const t=order.includes(i)?'human':'off';return {type:t,t:[NET.mode==='quick'&&t!=='off'?0:-1,-1,-1,-1]};}),cur:0,dice:0,phase:'busy',sixes:0,winners:[],movable:[],lvl:'med',net:NET};
+  CFG=G.players.map(p=>p.type);
+  show('game');closeOverlay();showDice(1);buildBoard();layoutPanels();buildTokens();render();
+  nextTurn(-1);netBar();
+  const me=NET;
+  netOn(netRef('ev'),'child_added',s=>{if(NET!==me)return;me.buf[+s.key]=s.val();});
+  me.timers.push(setInterval(netWatch,2000));
+  netPump(me);
+}
+/* সব ফোনে ঘটনাগুলো একই ক্রমে চলে */
+function netPump(me){
+  if(NET!==me||!G||G.net!==me)return;
+  me.fast=me.buf.length-me.next>2;                          /* ফিরে এলে পুরনো চাল দ্রুত চালানো */
+  const e=me.buf[me.next];
+  if(e&&G.phase!=='busy'&&G.phase!=='over'){
+    me.next++;me.sending=false;
+    const own=me.seats[e.c]&&e.u===me.seats[e.c].u;
+    if(e.k==='x')netDrop(e.c);
+    else if(e.k==='r'&&own&&G.phase==='roll'&&e.c===G.cur&&e.d>=1&&e.d<=6)doRoll(e.d).catch(()=>{});
+    else if(e.k==='m'&&own&&G.phase==='move'&&e.c===G.cur&&G.movable.includes(e.t))doMove(e.c,e.t,G.dice).catch(()=>{});
+    else updateUI();
+  }
+  if(NET===me)setTimeout(()=>netPump(me),me.fast?0:80);
+}
+const netIdle=()=>NET&&NET.started&&!NET.sending&&!NET.buf[NET.next]&&G&&G.net===NET&&(G.phase==='roll'||G.phase==='move');
+function netSend(ev){
+  if(!netIdle())return;
+  const me=NET,i=me.next;me.sending=true;ev.u=netUid;updateUI();
+  netRef('ev/'+i).transaction(cur=>cur===null?ev:undefined,(err,ok)=>{
+    if(NET!==me||me.next>i)return;
+    if(err){me.sending=false;updateUI();toast('চালটি পাঠানো গেল না, আবার চেষ্টা করুন');}
+    else if(!ok){me.sending=false;updateUI();}
+  },false);
+}
+/* যে অনেকক্ষণ নেই, তাকে বাদ দেওয়ার কাজ করে অনলাইনে থাকা প্রথম জন */
+function netWatch(){
+  if(!NET||!G||G.net!==NET||G.phase==='over')return;
+  const now=Date.now(),live=[0,1,2,3].filter(i=>G.players[i].type!=='off');
+  const boss=live.find(i=>i===NET.seat||(NET.seats[i]&&NET.seats[i].on&&!NET.seats[i].left));
+  live.forEach(i=>{
+    const s=NET.seats[i];
+    if(i===NET.seat||(s&&s.on&&!s.left)||!NET.online){delete NET.off[i];return;}
+    NET.off[i]=NET.off[i]||now;
+    if(boss===NET.seat&&((s&&s.left)||now-NET.off[i]>NET_DROP_MS))netSend({k:'x',c:i});
+  });
+  netBar();
+}
+function netDrop(c){
+  const P=G.players[c];if(!P||P.type==='off')return updateUI();
+  if(c===NET.seat){netLeave();backToSetup();return toast('আপনি খেলা থেকে বাদ পড়েছেন');}
+  toast(nm(c)+X(' খেলা থেকে বাদ পড়েছেন'));
+  P.type='off';P.t=[-1,-1,-1,-1];delete NET.off[c];
+  buildTokens();
+  const left=activeList().filter(i=>!G.winners.includes(i));
+  if(left.length<=1){if(!G.winners.length)G.winners.push(left[0]);render();return endGame();}
+  if(G.cur===c)nextTurn(c);else{render();updateUI();}
+}
+function netBar(){
+  let b=$('netBar');
+  if(!NET||!NET.started||!G||G.net!==NET||G.phase==='over'){if(b)b.remove();return;}
+  if(!b){b=document.createElement('div');b.id='netBar';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 4px);z-index:19;background:#000b;color:#fff;border-radius:14px;padding:4px 12px;font-size:12px;white-space:nowrap;pointer-events:none';document.body.appendChild(b);}
+  const away=[0,1,2,3].find(i=>i!==NET.seat&&G.players[i].type!=='off'&&NET.seats[i]&&!NET.seats[i].on);
+  b.textContent=!NET.online?X('নেট নেই, আবার যোগ করা হচ্ছে…'):away!==undefined?nm(away)+X('-এর নেট নেই, অপেক্ষা করা হচ্ছে…'):'🌍 '+X('রুম কোড')+' '+NET.code;
+}
+function netStop(){
+  if(!NET)return;
+  NET.offs.forEach(f=>{try{f();}catch(e){}});NET.timers.forEach(clearInterval);
+  NET=null;const b=$('netBar');if(b)b.remove();
+}
+/* নিজে থেকে বের হওয়া */
+function netLeave(){
+  if(!NET)return;
+  const me=NET,over=G&&G.net===me&&G.phase==='over';
+  let r=null;try{r=netRef('seats/'+me.seat);}catch(e){}
+  netStop();netForget();                          /* আগে শোনা বন্ধ, তারপর লেখা */
+  try{
+    r.child('on').onDisconnect().cancel();
+    if(!me.started)r.remove().catch(()=>{});
+    else if(!over)r.child('left').set(true).catch(()=>{});
+  }catch(e){}
+}
+$('tOnline').onclick=netMenu;
 
 
 /* ===== টুর্নামেন্ট (৩ রাউন্ড, কম্পিউটারের বিপক্ষে) ===== */
