@@ -1462,8 +1462,14 @@ function showThemes(back){
 }
 
 /* ====== গুটি বসানো ও নড়ানো ====== */
-/* অনলাইনে নিজের ঘর সবসময় নিচে: উপরের সিটের (লাল, সবুজ) জন্য বোর্ড ১৮০° ঘোরানো */
-const viewFlip=()=>!!(G&&G.net&&N===4&&G.net.seat<2);
+/* নিজের ঘর সবসময় নিচে (অনলাইনে, আর কম্পিউটারের সাথে খেলায়): নিজের সিট উপরে হলে বোর্ড ১৮০° ঘোরানো */
+function viewFlip(){
+  if(!G)return false;
+  let me=-1;
+  if(G.net)me=G.net.seat;
+  else{const h=G.players.map((p,i)=>i).filter(i=>G.players[i].type==='human');if(h.length===1)me=h[0];}
+  return panelRows()[0].includes(me);
+}
 const panelRows=()=>({4:[[0,1],[3,2]],5:[[0,1,2],[4,3]],6:[[0,1,2],[5,4,3]]}[N]);
 /* এক ফোনে সামনাসামনি: উপরে ও নিচে দুই দিকেই মানুষ থাকলে উপরের খেলোয়াড়েরা ওপাশে বসেছেন */
 function facing(ci){
@@ -1473,7 +1479,9 @@ function facing(ci){
 }
 function tokenXY(ci,p,i){
   const q=tokenXY0(ci,p,i);
-  return viewFlip()?[15-q[0],15-q[1]]:q;            /* গুটি সরে, কিন্তু সোজাই থাকে */
+  if(!viewFlip())return q;
+  const m=N===4?15:geo(N).V-1;
+  return [m-q[0],m-q[1]];            /* গুটি সরে, কিন্তু সোজাই থাকে */
 }
 function tokenXY0(ci,p,i){
   if(N===4){
@@ -1695,7 +1703,7 @@ function updateUI(msg){
     tn.left=tn.top=tn.width=tn.height=tn.borderRadius='';
     tn.transform='translate('+((c0+.5)/6*100)+'%,'+((r0+.5)/6*100)+'%)';
   }else{
-    const g=geo(N),y=g.yard(ci);
+    const g=geo(N),y=viewFlip()?g.yard(ci).map(v=>-v):g.yard(ci);
     tn.transform='none';tn.borderRadius='50%';
     tn.width=tn.height=(2*g.br/g.V*100)+'%';
     tn.left=((y[0]-g.br+g.V/2)/g.V*100)+'%';tn.top=((y[1]-g.br+g.V/2)/g.V*100)+'%';
@@ -2337,7 +2345,7 @@ function buildPanels(){
 }
 /* বোর্ডে ঘরের অবস্থান অনুযায়ী প্যানেল সাজানো */
 function layoutPanels(){
-  const rows=viewFlip()?[[2,3],[1,0]]:panelRows();
+  const pr=panelRows(),rows=viewFlip()?[pr[1].slice().reverse(),pr[0].slice().reverse()]:pr;
   $('board').style.transform=viewFlip()?'rotate(180deg)':'';
   for(let ci=0;ci<6;ci++)$('p'+ci).classList.toggle('face',ci<N&&facing(ci));
   const park=$('rowT');
