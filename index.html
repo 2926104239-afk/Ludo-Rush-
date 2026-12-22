@@ -506,7 +506,9 @@ function botAssign(){
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   G.players.forEach(p=>{if(p.type==='bot'&&p.bi==null)p.bi=pool.length?pool.pop():Math.floor(Math.random()*BOTP.length);});
 }
-const nm=ci=>(G&&G.net&&G.net.names[ci])||(SET.names[ci]||'').trim()||botNm(ci)||X(NAMES[ci]);
+/* লেখা নাম শুধু "পাস এন প্লে"-তে (২ বা বেশি মানুষ) মানুষের সিটে দেখাবে; কম্পিউটারের সাথে খেলায় নয় */
+const typedNm=ci=>{const P=G&&G.players;if(P&&(!P[ci]||P[ci].type!=='human'||P.filter(p=>p.type==='human').length<2))return '';return (SET.names[ci]||'').trim();};
+const nm=ci=>(G&&G.net&&G.net.names[ci])||typedNm(ci)||botNm(ci)||X(NAMES[ci]);
 /* player names are filled in after translation, so they are never translated */
 const fill=s=>s.replace(/\{n([0-5])\}/g,(m,i)=>nm(+i).replace(/&/g,'&amp;').replace(/</g,'&lt;'));
 const fillText=s=>s.replace(/\{n([0-5])\}/g,(m,i)=>nm(+i));
