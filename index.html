@@ -114,6 +114,7 @@ h3.ttl{margin:8px 0 0;font-size:24px}
 #bw{position:relative;width:100%;aspect-ratio:1;border-radius:3%;box-shadow:0 8px 20px #0008;contain:layout}
 #board{width:100%;height:100%;display:block}
 #tokens{position:absolute;inset:0}
+.tk.face .sz,#p0.face,#p1.face,#p2.face,#p3.face,#p4.face,#p5.face{rotate:180deg}
 .tk{position:absolute;left:0;top:0;width:6.25%;height:6.25%;transition:transform .13s linear;will-change:transform;pointer-events:none}
 .sz{width:100%;height:100%;position:relative;transition:transform .15s}
 .sz img{position:relative;display:block}
@@ -1459,7 +1460,20 @@ function showThemes(back){
 }
 
 /* ====== গুটি বসানো ও নড়ানো ====== */
+/* অনলাইনে নিজের ঘর সবসময় নিচে: উপরের সিটের (লাল, সবুজ) জন্য বোর্ড ১৮০° ঘোরানো */
+const viewFlip=()=>!!(G&&G.net&&N===4&&G.net.seat<2);
+const panelRows=()=>({4:[[0,1],[3,2]],5:[[0,1,2],[4,3]],6:[[0,1,2],[5,4,3]]}[N]);
+/* এক ফোনে সামনাসামনি: উপরে ও নিচে দুই দিকেই মানুষ থাকলে উপরের খেলোয়াড়েরা ওপাশে বসেছেন */
+function facing(ci){
+  if(!G||G.net||SET.face===false)return false;
+  const [top,bot]=panelRows(),man=c=>G.players[c]&&G.players[c].type==='human';
+  return top.includes(ci)&&man(ci)&&bot.some(man);
+}
 function tokenXY(ci,p,i){
+  const q=tokenXY0(ci,p,i);
+  return viewFlip()?[15-q[0],15-q[1]]:q;            /* গুটি সরে, কিন্তু সোজাই থাকে */
+}
+function tokenXY0(ci,p,i){
   if(N===4){
     if(p<0){const [r0,c0]=BASEQ[ci];return [c0+2+(i%2)*2,r0+2+(i>>1)*2];}
     if(p<=50){const [r,c]=PATH[(START[ci]+p)%52];return [c+.5,r+.5];}
@@ -1485,6 +1499,7 @@ function buildTokens(){
       const e=document.createElement('div');e.className='tk';e.style.width=e.style.height=w;
       e.innerHTML='<div class="sz"><i class="sh"></i><i class="ring"></i>'+pawnSVG(ci,i)+'</div>';
       e.onclick=()=>tokClick(ci,i);
+      e.classList.toggle('face',facing(ci));
       box.appendChild(e);TK[ci+':'+i]=e;
     }
   }
@@ -1674,7 +1689,7 @@ function updateUI(msg){
   }
   const tn=$('turn').style;
   if(N===4){
-    const [r0,c0]=BASEQ[ci];
+    let [r0,c0]=BASEQ[ci];if(viewFlip()){r0=9-r0;c0=9-c0;}
     tn.left=tn.top=tn.width=tn.height=tn.borderRadius='';
     tn.transform='translate('+((c0+.5)/6*100)+'%,'+((r0+.5)/6*100)+'%)';
   }else{
@@ -2131,6 +2146,7 @@ function openMenu(){
     ['lang','🌐 ভাষা',arr((SET.lang==='en'?'English':'বাংলা')+' ›')],
     ['theme','🎨 থিম',arr('›')],
     ['d3','🧊 3D বোর্ড',arr(d3Label()+' ›')],
+    ...(G&&!G.net?[['face','🔄 সামনাসামনি খেলা',sw(SET.face!==false)]]:[]),
     ['share','📤 শেয়ার',arr('›')],
     ['about','ℹ️ সম্পর্কে',arr('›')]
   ];
@@ -2152,6 +2168,7 @@ function openMenu(){
     lang:()=>{$('optLang').click();openMenu();},
     theme:()=>showThemes(openMenu),
     d3:()=>show3D(openMenu),
+    face:()=>{SET.face=SET.face===false;saveSet();layoutPanels();buildTokens();render();updateUI();openMenu();},
     share:()=>showShare(openMenu),
     about:()=>showAbout(openMenu)
   };
@@ -2318,7 +2335,9 @@ function buildPanels(){
 }
 /* বোর্ডে ঘরের অবস্থান অনুযায়ী প্যানেল সাজানো */
 function layoutPanels(){
-  const rows={4:[[0,1],[3,2]],5:[[0,1,2],[4,3]],6:[[0,1,2],[5,4,3]]}[N];
+  const rows=viewFlip()?[[2,3],[1,0]]:panelRows();
+  $('board').style.transform=viewFlip()?'rotate(180deg)':'';
+  for(let ci=0;ci<6;ci++)$('p'+ci).classList.toggle('face',ci<N&&facing(ci));
   const park=$('rowT');
   for(let ci=0;ci<6;ci++){$('p'+ci).classList.toggle('hidden',ci>=N);park.appendChild($('p'+ci));}
   rows.forEach((r,k)=>r.forEach(ci=>$(k?'rowB':'rowT').appendChild($('p'+ci))));
@@ -2425,6 +2444,7 @@ FR.push(
   ['অনলাইন খেলা চলছে। এখন বের হলে বাদ পড়বেন।','Online game in progress. Leaving now forfeits.'],
   [' — আপনি',' — you'],['অপেক্ষা…','Waiting…'],['-এর পালা','’s turn'],['আপনার নাম লিখুন','Enter your name'],['হোমে ফিরুন','Back home']
 );
+FR.push(['সামনাসামনি খেলা','Face-to-face play']);
 const netLocal=ci=>!(G&&G.net)||ci===G.net.seat;
 function netLoad(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load'));};document.head.appendChild(s);});}
 const netTimeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms||15000))]);
